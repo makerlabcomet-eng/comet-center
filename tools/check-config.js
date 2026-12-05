@@ -8,7 +8,7 @@ const err = (file, msg) => errors.push(`${file}: ${msg}`);
 const warn = (file, msg) => warnings.push(`${file}: ${msg}`);
 
 // Machines that have a 3D model in index.html. A new key needs a developer.
-const MODEL_KEYS = ["a1", "core", "xl", "giga", "garuda", "saturn", "b9", "mill", "sim", "waterjet", "router", "lathe", "edm", "robot", "weld"];
+const MODEL_KEYS = ["a1", "core", "xl", "giga", "garuda", "saturn", "b9", "mill", "sim", "waterjet", "router", "lathe", "edm", "robot", "weld", "laser"];
 const KINDS = ["fdm", "resin", "mill", "lathe", "sheet", "edm"];
 
 function load(name, global) {
@@ -122,7 +122,7 @@ if (P) {
     if (!v || !isNum(v.density) || v.density <= 0) err(f, `material "${n}": density must be a number above 0`);
   });
   const c = P.consumables || {};
-  ["cutterPerMinute", "abrasivePerMinute", "edmWirePerMetre"].forEach(x => { if (!isNum(c[x]) || c[x] < 0) err(f, `consumables.${x} must be a number`) });
+  ["cutterPerMinute", "abrasivePerMinute", "edmWirePerMetre", "laserPerMinute"].forEach(x => { if (!isNum(c[x]) || c[x] < 0) err(f, `consumables.${x} must be a number`) });
   Object.entries(P.estimator || {}).forEach(([k, e]) => {
     const w = `estimator "${k}"`;
     if (M && M.machines && !M.machines[k]) err(f, `${w} has no matching machine in machines.js`);

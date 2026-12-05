@@ -511,7 +511,7 @@ textarea{width:100%;padding:11px 13px;background:var(--ink);border:1px solid var
     <button class="btn ghost" data-go="cost">Price my part</button>
    </div>
    <div class="stats">
-    <div><b>15</b>Machines</div>
+    <div><b id="mCount">15</b>Machines</div>
     <div><b>3</b>Access levels</div>
     <!-- <div><b>~25 min</b>To first pass</div> -->
     <div><b data-desk>9–10 AM</b>Job desk</div>
@@ -593,7 +593,7 @@ textarea{width:100%;padding:11px 13px;background:var(--ink);border:1px solid var
   <div class="shead">
    <span class="tag">Cost estimator</span>
    <h2>What will my part cost?</h2>
-   <p>Pick a machine and drop in your file. 3D jobs take STL or OBJ. Flat cutting jobs (waterjet, router, wire EDM) take a DXF outline. You get the price, the job time and the material straight away.</p>
+   <p>Pick a machine and drop in your file. 3D jobs take STL or OBJ. Flat cutting jobs (laser cutter, waterjet, router, wire EDM) take a DXF outline. You get the price, the job time and the material straight away.</p>
   </div>
   <div class="est">
    <div class="panel" id="estForm"></div>
@@ -756,7 +756,7 @@ Object.entries(CM.machines).forEach(([k,m])=>{
 const PRICING={
   bands:CP.multipliers.map(b=>({upto:b.upToHours==null?Infinity:b.upToHours,label:b.label,student:b.iith,external:b.external})),
   mat:Object.fromEntries(Object.entries(CP.materials).map(([n,v])=>[n,{r:v.pricePerKg/1000,d:v.density}])),
-  tooling:CP.consumables.cutterPerMinute,abrasive:CP.consumables.abrasivePerMinute,wire:CP.consumables.edmWirePerMetre};
+  tooling:CP.consumables.cutterPerMinute,abrasive:CP.consumables.abrasivePerMinute,wire:CP.consumables.edmWirePerMetre,laser:CP.consumables.laserPerMinute||0};
 const EST={};
 Object.entries(CP.estimator).forEach(([k,c])=>{
   const e={kind:c.kind,env:c.capacity,mats:c.materials};
@@ -820,6 +820,7 @@ function decide(a){
       ? {m:"edm",why:"Fine-tolerance profiles in hard metal are wire EDM work. Staff run it, so you prepare a DXF and submit it at the desk."}
       : {m:"waterjet",why:"Flat metal profiles cut cleanly on the waterjet, with no heat-affected zone. Bring a DXF of the outline."};
     if(mat==="hard") return {m:"waterjet",why:"Glass, stone and composites are what the waterjet is best at. Sand and water cut them without heat damage."};
+    if(mat==="wood"&&(size==="tiny"||size==="hand")&&MACHINES.laser) return {m:"laser",why:"Small wood and coloured-acrylic profiles, and anything you want engraved, go on the laser cutter. One induction and you can run it yourself."};
     return {m:"router",why:"Sheet wood and acrylic profiles go on the CNC router. Clamp it, close the guard, run extraction."};
   }
   if(mat==="metal") return need==="fine"&&size==="tiny"
@@ -1119,9 +1120,36 @@ const BUILD={
   const li=new THREE.PointLight(0xBFE4FF,0,3);g.add(li);
   g.userData.tick=t=>{const k=(t%6)/6,z=-.3+k*.6;gun.position.set(.42,1.32,z);gun.rotation.z=.5;arc.position.set(.48,1.1,z);li.position.copy(arc.position);
     seam.scale.z=Math.max(1,k*60);seam.position.z=-.3+k*.3;const f=.5+Math.random()*.9;li.intensity=f*2.2;arc.scale.setScalar(.7+f*.5)};
+  return g},
+ // Creality Falcon2 Pro: dark box, amber laser-filter window, honeycomb bed, blue diode beam tracing a gear outline
+ laser(){const g=new THREE.Group();const W=2.6,D=2.3;
+  g.add(box(W,.42,D,0x23262E,0,.21,0));
+  [[-W/2,D/2],[W/2,D/2],[-W/2,-D/2],[W/2,-D/2]].forEach(([x,z])=>g.add(box(.09,1.05,.09,0x2B2F38,x,.94,z)));
+  g.add(box(W,.1,D,0x2B2F38,0,1.47,0));
+  g.add(box(W-.1,1,D-.1,0xFF9A1F,0,.95,0,{op:.2,r:.1}));
+  g.add(box(1.6,.12,.05,0x17191F,0,.12,D/2+.01));
+  g.add(box(.36,.14,.04,C.dark,W/2-.45,.26,D/2+.01,{e:C.green,ei:.6}));
+  g.add(cyl(.07,.07,.05,C.red,-W/2+.3,.26,D/2+.03,{e:C.red,ei:.4}));
+  g.add(box(2.1,.04,1.8,0x7C8794,0,.44,0,{m:.7,r:.4}));
+  g.add(box(1.5,.04,1.2,0xD9B27C,0,.48,0,{r:.8}));
+  g.add(box(.6,.95,.6,0xE8EAEE,W/2+.5,.48,-.5));g.add(box(.4,.04,.4,0x9AA3B2,W/2+.5,.97,-.5));
+  const rail=box(2.2,.08,.12,0x8E99A9,0,1.22,0,{m:.6});g.add(rail);
+  const head=new THREE.Group();head.add(box(.26,.34,.26,0x1E2129,0,.12,0));head.add(box(.27,.06,.27,C.haz,0,.3,0));
+  head.add(cyl(.05,.035,.1,0x9AA3B2,0,-.1,0,{m:.8}));g.add(head);
+  const beam=cyl(.012,.012,.62,0x6FA0FF,0,0,0,{e:0x3D7BFF,ei:3,op:.85});g.add(beam);
+  const spot=mk(new THREE.SphereGeometry(.05,10,8),0xCFE0FF,{e:0x5A8CFF,ei:4});g.add(spot);
+  const li=new THREE.PointLight(0x5A8CFF,1.5,1.6);g.add(li);
+  // the cut: short burnt segments along a gear outline, revealed as the head passes
+  const N=72,pts=[...Array(N)].map((_,i)=>{const a=i/N*Math.PI*2,r=.42+.06*Math.sign(Math.sin(a*8));return [Math.cos(a)*r,Math.sin(a)*r*.85]});
+  const cut=pts.map(([x,z],i)=>{const [nx,nz]=pts[(i+1)%N],len=Math.hypot(nx-x,nz-z);
+    const m=box(len+.01,.012,.018,0x3A2410,(x+nx)/2,.505,(z+nz)/2,{e:0xFF7A1A,ei:0});m.rotation.y=-Math.atan2(nz-z,nx-x);m.visible=false;g.add(m);return m});
+  g.userData.tick=t=>{const k=(t%9)/9,i=Math.floor(k*N),[x,z]=pts[i];
+    rail.position.z=z;head.position.set(x,1.02,z);beam.position.set(x,.8,z);spot.position.set(x,.51,z);li.position.set(x,.7,z);
+    cut.forEach((m,j)=>{m.visible=j<i;m.material.emissiveIntensity=j<i?Math.max(0,1.2-(i-j)*.15):0});
+    const f=.7+Math.random()*.5;beam.scale.x=beam.scale.z=f;spot.scale.setScalar(f);li.intensity=1.2*f};
   return g}
 };
-const VIEW={a1:[5.4,1.3],core:[5.4,1.3],xl:[6.2,1.4],giga:[7.6,1.7],garuda:[6.2,1.5],saturn:[5.2,1.4],b9:[5.4,1.6],mill:[6.4,1.4],sim:[5.2,1.4],waterjet:[5.8,1.1],router:[6.6,1],lathe:[6,1.2],edm:[6,1.4],robot:[5.4,1],weld:[5.8,1.2]};
+const VIEW={a1:[5.4,1.3],core:[5.4,1.3],xl:[6.2,1.4],giga:[7.6,1.7],garuda:[6.2,1.5],saturn:[5.2,1.4],b9:[5.4,1.6],mill:[6.4,1.4],sim:[5.2,1.4],waterjet:[5.8,1.1],router:[6.6,1],lathe:[6,1.2],edm:[6,1.4],robot:[5.4,1],weld:[5.8,1.2],laser:[5.6,1.1]};
 
 function scene3(key){
   const sc=new THREE.Scene();
@@ -1703,6 +1731,12 @@ function estimate(){
         R.lines.push({l:`${E.mat} sheet`,d:`${sw} × ${sh} × ${t} mm · ${fmtG(sheetG)} × ${fmtR(M.r*1000)}/kg`,a:sheetG*M.r});
         R.lines.push({l:"Cutter wear",d:`${Math.round(cut*c)} cutting min × ${fmtR(PRICING.tooling)}/min`,a:cut*c*PRICING.tooling});
         R.extra=`${(len/1000).toFixed(2)} m of cut · ${passes} pass${passes>1?"es":""} at ${cfg.dpp[E.mat]} mm · ${D.contours} outlines`}
+      else if(k==="laser"){const passes=Math.ceil(t/cfg.dpp[E.mat]),run=(len*passes/cfg.feed[E.mat]+D.contours*.05)*c;
+        R.hours=(10+run)/60;
+        R.lines.push({l:`${E.mat} sheet`,d:`${sw} × ${sh} × ${t} mm · ${fmtG(sheetG)} × ${fmtR(M.r*1000)}/kg`,a:sheetG*M.r});
+        R.lines.push({l:"Laser time",d:`${Math.round(run)} min × ${fmtR(PRICING.laser)}/min`,a:run*PRICING.laser});
+        R.extra=`${(len/1000).toFixed(2)} m of cut · ${passes} pass${passes>1?"es":""} at ${cfg.feed[E.mat]} mm/min · ${D.contours} outlines`;
+        R.notes.push("This prices cutting only. Engraving time depends on the image, so staff confirm it at the desk. Clear acrylic can't be cut on this laser.")}
       else{const v=Math.min(2540,cfg.v6[E.mat]*Math.pow(6/t,1.15)),cut=len/v,pierce=D.contours*(4+t*1.2)/60,run=(cut+pierce)*c;
         R.hours=(10+run)/60;
         R.lines.push({l:`${E.mat} sheet`,d:`${sw} × ${sh} × ${t} mm · ${fmtG(sheetG)} × ${fmtR(M.r*1000)}/kg`,a:sheetG*M.r});
@@ -2582,11 +2616,12 @@ function renderFaq(){
       <li>Tiny, precise parts like microfluidic chips: ${mc("b9")}.</li></ul><p>Not sure? <b>Find my machine</b> on the Start here page picks for you.</p>`],
     ["Which material should I pick?",`<ul><li><b>PLA</b> is the default. Cheap, easy and stiff. Softens in a hot car.</li><li><b>PETG</b> is tougher, bends a little before breaking, and copes better with heat and sun.</li><li><b>TPU</b> is rubbery, for grips, bumpers and seals.</li><li><b>ABS and ASA</b> take heat, and ASA survives outdoors.</li><li><b>PC and nylon</b> are the strongest, and the slowest to print.</li><li><b>Resin</b> gives the finest detail, but parts are smaller and more brittle.</li></ul><p>Each machine page lists exactly which materials it takes.</p>`],
     ["What's the difference between FDM and resin printing?",`<p><b>FDM</b> printers melt a plastic filament and draw your part one layer at a time. Parts are strong and cheap, and can be large, but you can see the layer lines.</p><p><b>Resin</b> printers harden liquid resin with UV light. Layers are far thinner, so surfaces are smooth and detail is sharp, but parts are smaller, more brittle and need washing and curing afterwards.</p>`],
+    ["Which machine cuts flat sheet, or engraves?",`<ul><li>Wood, coloured acrylic, card or leather up to 400 × 400 mm, and any engraving: ${mc("laser")}. One induction, then you run it yourself.</li><li>Bigger or thicker wood, acrylic and plastic sheet: ${mc("router")}.</li><li>Metal, glass, stone and composites: ${mc("waterjet")}.</li></ul><p>Clear acrylic can't be cut on the laser. Its blue beam passes straight through, so use the router.</p>`],
     ["I need a metal part. What can I use?",`<ul><li>Flat profiles in plate: ${mc("waterjet")}.</li><li>Precise profiles in hard metal: ${mc("edm")}, run by staff.</li><li>Three-dimensional parts: ${mc("mill")}.</li><li>Round parts like shafts and bushes: ${mc("lathe")}.</li></ul><p>Practise your CNC program on the ${mc("sim")} first. Metal machines need an induction or are run by staff.</p>`],
     ["My part doesn't fit the machine. What now?",`<p>The cost estimator shows <b>Too big</b> when a part won't fit. You can split it into pieces in your CAD software and join them after printing, pick a bigger machine (the ${esc(MACHINES.giga?MACHINES.giga.name:"Giga")} is the largest), or scale the part down.</p>`],
    ]],
    ["files","Files",[
-    ["What file should I bring?",`<ul><li><b>STL or OBJ</b> for 3D parts: the printers, mill and lathe.</li><li><b>DXF</b> for flat cutting: the waterjet, router and wire EDM.</li></ul><p>Export in millimetres. The cost estimator reads the same files.</p>`],
+    ["What file should I bring?",`<ul><li><b>STL or OBJ</b> for 3D parts: the printers, mill and lathe.</li><li><b>DXF</b> (or SVG) for flat cutting: the laser cutter, waterjet, router and wire EDM.</li><li><b>JPG or PNG</b> for engraving a picture on the laser cutter.</li></ul><p>Export in millimetres. The cost estimator reads STL, OBJ and DXF files.</p>`],
     ["How do I get an STL file?",`<p>From any CAD program (Fusion, SolidWorks, Onshape, Tinkercad): <b>File → Export → STL</b>. You can also download ready-made models from sites like Printables or Thingiverse.</p>`],
     ["My file is too big to upload.",`<p>${UPL?`Uploads take up to ${UPL.maxMB} MB after the site compresses the file, which is roughly a ${UPL.maxMB*3} MB STL. For anything bigger, `:""}upload the file to Google Drive, set sharing to <b>Anyone with the link</b>, and paste the link in the job box.</p>`],
     ["What happens to my uploaded file?",`<p>It's saved in the lab's Google Drive, where only lab staff can see it. It's deleted 30 days after your job is collected or cancelled, or 30 days after you created it if it was never paid for.</p>`],
@@ -2632,6 +2667,8 @@ const TERMS={
   STL:["STL file (stereolithography)","The usual 3D model file: the part's surface as triangles."],
   OBJ:["OBJ file","A 3D model file, like STL."],
   DXF:["Drawing Exchange Format","A 2D outline file from CAD, for flat cutting."],
+  SVG:["Scalable Vector Graphics","A drawing made of lines, which the laser follows to cut."],
+  PVC:["Polyvinyl chloride","A common plastic that gives off toxic chlorine gas when lasered. Never cut it."],
   SOP:["Standard Operating Procedure","The machine's step-by-step instructions."],
   PLA:["Polylactic acid","The easy, everyday printing plastic."],
   PETG:["Polyethylene terephthalate glycol","Tougher than PLA, with a little flex."],
@@ -2662,7 +2699,7 @@ function markTerms(scope){
   const seen=new Set([...scope.querySelectorAll(".term")].map(e=>e.dataset.t)),nodes=[];
   const w=document.createTreeWalker(scope,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
     const p=n.parentElement;
-    if(!p||!/[A-Z]/.test(n.nodeValue)||p.closest("script,style,textarea,input,select,option,button,canvas,svg,h1,.term,.ttrack,.mono,.pill,.tag,.hide,[hidden]"))return NodeFilter.FILTER_REJECT;
+    if(!p||!/[A-Z]/.test(n.nodeValue)||p.closest("script,style,textarea,input,select,option,button,.btn,canvas,svg,h1,.term,.ttrack,.mono,.pill,.tag,.hide,[hidden]"))return NodeFilter.FILTER_REJECT;
     return NodeFilter.FILTER_ACCEPT}});
   while(w.nextNode())nodes.push(w.currentNode);
   for(let node of nodes){
@@ -2708,7 +2745,7 @@ $("#year").textContent=new Date().getFullYear();
 load();if(!S.progress)S.progress={};
 try{localStorage.removeItem("cometcenter:jobs:v1")}catch(e){} // jobs from the browser-only preview
 document.querySelectorAll("[data-desk]").forEach(el=>el.textContent=DESK);
-paintUser();renderTicker();renderWiz();renderFooter();
+paintUser();renderTicker();renderWiz();renderFooter();$("#mCount").textContent=Object.keys(MACHINES).length;
 if(window.THREE){initHero();initThumbs();}
 else document.querySelectorAll("canvas").forEach(c=>c.style.display="none");
 // const h0=(location.hash||"").slice(1);if(views.includes(h0)&&h0!=="detail"&&h0!=="train")go(h0);

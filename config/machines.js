@@ -1844,5 +1844,131 @@ window.COMET_MACHINES = {
       ],
     },
 
+    /* ---------------------------------------------------------------
+       M-09 · Laser cutter (from SOP_Creality_Falcon_2_Pro_COMET.docx)
+       --------------------------------------------------------------- */
+    laser: {
+      code: "M-09",
+      name: "Laser cutter",
+      model: "Creality Falcon2 Pro 60W · enclosed diode laser engraver and cutter",
+      family: "cut",
+      access: "induction",
+      status: "up",
+
+      summary: "A focused 60 W blue laser cuts and engraves flat sheet: wood, coloured acrylic, card and leather, inside a sealed box with a smoke purifier. After one induction, it's yours to run.",
+      goodFor: "Plywood and basswood parts, engraved name plates and signs, acrylic panels, card models, leather tags",
+
+      specs: {
+        "Working area": "400 × 400 mm",
+        "Laser": "60 W diode, 455 nm blue · plus a 1.6 W fine module",
+        "Spot size": "0.08 × 0.15 mm",
+        "Safety": "Class 1 enclosure, lid and drawer interlocked",
+        "Monitoring": "Airflow, flame and lens sensors",
+        "Extras": "Air assist, alignment camera, smoke purifier, rotary kit",
+        "Files": "SVG or DXF to cut · JPG or PNG to engrave",
+        "Software": "LightBurn, LaserGRBL or Falcon Design Space",
+      },
+
+      allowed: [
+        "Plywood, basswood and bamboo, lab-approved sheets only",
+        "Coloured or opaque acrylic. Clear acrylic won't cut",
+        "Cardboard and paper",
+        "Leather and fabric, only if verified PVC-free",
+        "Engraving stainless steel or anodised aluminium, with an approved procedure",
+        "The rotary kit for cups and bottles, with staff permission",
+      ],
+
+      never: [
+        "PVC, vinyl, ABS, polycarbonate, fibreglass or any unknown plastic. They give off toxic fumes",
+        "Leaving the machine while the laser is firing, even for a moment",
+        "Opening the lid or bypassing the lid and drawer switches",
+        "Opening the lid before the purifier has cleared the smoke",
+        "Guessing power and speed. Use the lab's material chart",
+        "Taking apart the laser module or cleaning its lens yourself",
+      ],
+
+      steps: [
+        "Check your material is on the approved list. If you don't know what it is, don't cut it.",
+        "Empty the debris drawer. Old ash is a fire hazard.",
+        "Lay the sheet flat on the honeycomb bed. A warped sheet loses focus.",
+        "Check the air-assist tube is on the laser module and the smoke purifier is connected.",
+        "Set the focus with the fixed focus block for your sheet's thickness.",
+        "Import an SVG or DXF to cut, or a JPG or PNG to engrave, and set the lab's power and speed for your material.",
+        "Turn Air Assist on, then press Frame and check the outline stays on your sheet.",
+        "Close the lid, press Start, and stay with the machine for the whole job.",
+        "When it finishes, let the purifier clear the smoke, then lift the lid. Edges and the bed may be hot.",
+      ],
+
+      stopIf: "A flame that doesn't go out at once, the FIRE or LENS light turning red, or AIR flashing red. Press the Emergency Stop, keep the lid shut, and call staff.",
+
+      facts: [
+        "A 0.08 mm spot of blue light, about the width of a hair, vaporises wood along your line.",
+        "Clear acrylic is invisible to this blue laser, so the beam passes straight through it.",
+        "Three sensors watch every job: one for airflow, one for flame and one for a dirty lens.",
+      ],
+
+      // SOP and videos
+      sop: "https://drive.google.com/drive/folders/1_GJhGZ74TXPOA2akyCmxNHiV_hY_DXwh",
+      videos: [
+        { youtube: "ZNZR8GD3ajc", title: "Creality Falcon2 Pro 60W setup and first project", channel: "Duka Heritage" },
+        { youtube: "a4oCifqWoSQ", title: "Using the Falcon2 Pro camera with LightBurn", channel: "Falcon Laser Official" },
+        { youtube: "OueWAVqXbZc", title: "LightBurn tutorial for beginners", channel: "Make or Break Shop" },
+      ],
+
+      // Training (switched off for now)
+      lessons: [
+        { title: "Approved materials and fumes", length: "4 min", points: [
+          "Why PVC and vinyl are banned",
+          "Clear versus coloured acrylic",
+          "If you don't know it, don't cut it",
+        ] },
+        { title: "Focus, frame, start", length: "5 min", points: [
+          "The fixed focus block",
+          "Air assist and the purifier",
+          "Framing before you start",
+        ] },
+        { title: "Fire and the warning lights", length: "3 min", points: [
+          "Never leave it running",
+          "AIR, FIRE and LENS lights",
+          "Emergency Stop",
+        ] },
+      ],
+      quiz: [
+        {
+          question: "Your sheet is an unknown grey plastic. What do you do?",
+          answers: [
+            "Try a small test cut",
+            "Don't cut it. Unknown plastics can release toxic fumes",
+            "Cut it with the lid open for air",
+            "Use low power",
+          ],
+          correct: 2,
+          why: "PVC and similar plastics give off corrosive, toxic gas. Only approved materials go in.",
+        },
+        {
+          question: "The job will take 20 minutes. Can you get a coffee?",
+          answers: [
+            "Yes, the flame sensor will stop it",
+            "No. Stay with the machine the whole time",
+            "Yes, if the purifier is on",
+            "Only for 5 minutes",
+          ],
+          correct: 2,
+          why: "Laser cutting can start a fire. Someone must watch it for the entire job.",
+        },
+        {
+          question: "The job has finished. When do you open the lid?",
+          answers: [
+            "Straight away",
+            "After the purifier has cleared the smoke",
+            "Before switching off the purifier",
+            "It doesn't matter",
+          ],
+          correct: 2,
+          why: "Keep extraction running and let the fumes clear before opening the enclosure.",
+        },
+      ],
+    },
+
   },
 };

@@ -82,6 +82,10 @@ window.COMET_PRICING = {
     "Glass": { pricePerKg: 50, density: 2.5 },
     "Granite": { pricePerKg: 40, density: 2.7 },
     "Carbon fibre sheet": { pricePerKg: 3000, density: 1.6 },
+    "Basswood": { pricePerKg: 400, density: 0.42 },
+    "Coloured acrylic": { pricePerKg: 400, density: 1.19 },
+    "Cardboard": { pricePerKg: 60, density: 0.5 },
+    "Leather": { pricePerKg: 1500, density: 0.86 },
   },
 
   /* -------------------------------------------------------------------
@@ -91,6 +95,7 @@ window.COMET_PRICING = {
     cutterPerMinute: 3,     // cutter and insert wear, per cutting minute (mill, lathe, router)
     abrasivePerMinute: 12,  // garnet abrasive, per minute the waterjet is cutting
     edmWirePerMetre: 0.45,     // 0.25 mm brass wire, per metre used
+    laserPerMinute: 2,      // laser cutter: purifier filters and module wear, per minute the laser runs
   },
 
   /* -------------------------------------------------------------------
@@ -222,6 +227,27 @@ window.COMET_PRICING = {
         "Aluminium 6061": 0.5,
       },
       defaultThickness: 6,   // mm
+    },
+    laser: {   // M-09 · Laser cutter (Creality Falcon2 Pro 60W)
+      kind: "sheet",
+      capacity: [400, 400, 10],   // bed X × Y, max thickness (mm)
+      // Clear acrylic is left out on purpose: this blue laser can't cut it.
+      materials: ["Plywood", "Basswood", "Coloured acrylic", "Cardboard", "Leather"],
+      feedRate: {   // cutting speed, mm per minute (PLACEHOLDER until the lab's material chart is in)
+        "Plywood": 400,
+        "Basswood": 600,
+        "Coloured acrylic": 150,
+        "Cardboard": 1500,
+        "Leather": 900,
+      },
+      depthPerPass: {   // mm cut per pass
+        "Plywood": 3,
+        "Basswood": 3,
+        "Coloured acrylic": 3,
+        "Cardboard": 3,
+        "Leather": 2,
+      },
+      defaultThickness: 3,   // mm
     },
     waterjet: {   // M-03 · Waterjet cutter
       kind: "sheet",
