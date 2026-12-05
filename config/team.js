@@ -39,7 +39,7 @@ window.COMET_TEAM = {
   members: [
     {
       name: "Vaibhav Kesharwani",
-      designation: "Comet Center Team",
+      designation: "IT Head",
       email: "vaibhav.kesharwani07march@gmail.com",
       linkedin: "https://in.linkedin.com/in/born-engineer73",
       instagram: "https://www.instagram.com/born_engineer73/",
@@ -47,7 +47,7 @@ window.COMET_TEAM = {
     },
     {
       name: "Sourabh Agrawal",
-      designation: "M.Tech, Mechanical & Aerospace Engineering",
+      designation: "T.A",
       email: "me26mtech12003@iith.ac.in",
       linkedin: "https://www.linkedin.com/in/sourabh-agrawal-3b5534253",
       instagram: "https://www.instagram.com/sourabh_agrawal12/",
