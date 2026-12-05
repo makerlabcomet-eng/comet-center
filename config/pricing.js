@@ -168,7 +168,7 @@ window.COMET_PRICING = {
       defaultLayerHeight: 0.01,
       secondsPerLayer: 9,
     },
-    mill: {   // W-01 · CNC milling machine (BFW XTRON 544)
+    mill: {   // M-01 · CNC milling machine (BFW XTRON 544)
       kind: "mill",
       capacity: [500, 400, 400],   // machine travel X × Y × Z (mm), XTRON 544 SOP
       // Only the materials the XTRON 544 SOP lists. Steel and titanium need staff-approved cutting data.
@@ -186,7 +186,7 @@ window.COMET_PRICING = {
         "Titanium (Ti-6Al-4V)": 100,
       },
     },
-    lathe: {   // W-05 · CNC lathe (BFW NEO 2050)
+    lathe: {   // M-05 · CNC lathe (BFW NEO 2050)
       kind: "lathe",
       capacity: [300, 465],   // max turning diameter, max length from chuck jaws to tailstock (mm), NEO 2050 SOP
       materials: ["Aluminium 6061", "Brass", "Mild steel", "Delrin (POM)"],
@@ -203,7 +203,7 @@ window.COMET_PRICING = {
         "Delrin (POM)": 1200,
       },
     },
-    router: {   // W-04 · CNC router
+    router: {   // M-04 · CNC router
       kind: "sheet",
       capacity: [900, 600, 25],   // bed X × Y, max thickness (mm)
       materials: ["Cast acrylic", "Plywood", "MDF", "HDPE", "Aluminium 6061"],
@@ -223,7 +223,7 @@ window.COMET_PRICING = {
       },
       defaultThickness: 6,   // mm
     },
-    waterjet: {   // W-03 · Waterjet cutter
+    waterjet: {   // M-03 · Waterjet cutter
       kind: "sheet",
       capacity: [304, 304, 25],   // bed X × Y, max thickness (mm)
       materials: ["Aluminium 6061", "Mild steel", "Stainless steel", "Brass", "Cast acrylic", "Glass", "Granite", "Carbon fibre sheet"],
@@ -239,7 +239,7 @@ window.COMET_PRICING = {
       },
       defaultThickness: 6,   // mm
     },
-    edm: {   // W-06 · Wire EDM
+    edm: {   // M-06 · Wire EDM
       kind: "edm",
       capacity: [300, 400, 200],   // travel X × Y, max job height (mm)
       materials: ["Tool steel (D2)", "Mild steel", "Stainless steel", "Aluminium 6061", "Copper", "Brass"],

@@ -49,6 +49,28 @@ if (S) {
   if (![b.firstHour, b.lastHour].every(h => Number.isInteger(h) && h >= 0 && h <= 23)) err(f, "booking.firstHour and lastHour must be whole hours from 0 to 23");
   else if (b.firstHour > b.lastHour) err(f, "booking.firstHour is later than lastHour");
   if (!Number.isInteger(b.daysAhead) || b.daysAhead < 1 || b.daysAhead > 30) err(f, "booking.daysAhead must be a whole number from 1 to 30");
+  const l = S.lab;
+  if (!l) warn(f, "lab is missing, so the footer shows a default address and no hours");
+  else ["address", "hours", "map"].forEach(k => { if (!isStr(l[k]) || !l[k]) err(f, `lab.${k} is empty`) });
+}
+
+/* ---------- team.js ---------- */
+const T = load("team.js", "COMET_TEAM");
+if (T) {
+  const f = "team.js", link = /^https:\/\/[^\s"<>]+$/, photo = /^(assets\/[\w\/.-]+|https:\/\/[^\s"<>]+)$/;
+  const person = (p, w) => {
+    if (!p || typeof p !== "object") { err(f, `${w} must be a { … } block`); return }
+    if (!isStr(p.name) || !p.name) err(f, `${w} has no name`);
+    if (p.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email)) err(f, `${w}: email doesn't look like an email address`);
+    ["website", "linkedin", "instagram"].forEach(k => { if (p[k] && !link.test(p[k])) err(f, `${w}: ${k} must be "" or a link starting with https://`) });
+    if (p.photo) {
+      if (!photo.test(p.photo)) err(f, `${w}: photo must be "" or a path like "assets/team/name.png"`);
+      else if (p.photo.startsWith("assets/") && !fs.existsSync(path.join(dir, "..", p.photo))) err(f, `${w}: there's no file at ${p.photo}. Upload it to that folder first.`);
+    }
+  };
+  if (T.head) person(T.head, "head");
+  if (!Array.isArray(T.members)) err(f, "members must be a list in [ ]");
+  else T.members.forEach((m, i) => person(m, `member ${i + 1}${m && m.name ? " (" + m.name + ")" : ""}`));
 }
 
 /* ---------- machines.js ---------- */

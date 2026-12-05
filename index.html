@@ -332,8 +332,89 @@ details.rates[open] summary{margin-bottom:10px}
 .upnote{font-size:12.5px;color:var(--faint)}.upnote b{color:var(--dim);font-weight:600}.upnote.bad{color:var(--tc)}
 .mbox form input{margin-bottom:14px}
 .hide{display:none!important}
-footer{border-top:1px solid var(--line);padding-block:30px 46px;color:var(--faint);font-size:13px}
-footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+/* ---------- footer: visit us, head of the lab, map ---------- */
+footer{border-top:1px solid var(--line);background:var(--ink2);color:var(--dim);font-size:13.5px;margin-top:40px}
+.fgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1.2fr);gap:34px;padding-block:44px 34px}
+.fcol h5{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--haz);margin-bottom:14px}
+.fbrand{font-family:var(--display);font-variation-settings:"wdth" 122;font-weight:900;font-size:20px;text-transform:uppercase;color:var(--tx);letter-spacing:.01em;margin-bottom:4px}
+.fline{display:flex;gap:10px;align-items:flex-start;margin-top:12px;line-height:1.5}
+.fline svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--faint)}
+.fline b{display:block;color:var(--tx);font-weight:600;font-size:13px}
+.fhead .fname{font-family:var(--display);font-variation-settings:"wdth" 112;font-size:22px;font-weight:800;color:var(--tx);letter-spacing:0;line-height:1.2}
+.fhead .fdes{color:var(--tx);font-weight:500;margin:4px 0 6px}
+.fhead p{line-height:1.6}
+.fhead a,.flinks a,.fline a{color:var(--dim);text-decoration:none;border-bottom:1px solid var(--line2)}
+.fhead a:hover,.flinks a:hover,.fline a:hover{color:var(--haz);border-color:var(--haz)}
+.flinks{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:18px}
+.flinks button{color:var(--dim);font-size:13px;padding:0;border-bottom:1px solid var(--line2)}
+.flinks button:hover{color:var(--haz);border-color:var(--haz)}
+.fmap{position:relative;border:1px solid var(--line2);border-radius:14px;overflow:hidden;background:var(--ink3);aspect-ratio:16/10;min-height:200px}
+.fmap iframe{position:absolute;inset:0;width:100%;height:100%;border:0;filter:invert(.92) hue-rotate(180deg) saturate(.7) brightness(.95);transition:filter .3s}
+.fmap:hover iframe{filter:none}
+.fmap .pin{position:absolute;left:10px;top:10px;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;background:var(--haz);color:#0A1120;font-weight:600;padding:4px 9px;border-radius:6px;pointer-events:none}
+.fdir{display:inline-flex;margin-top:12px}
+.fbot{border-top:1px solid var(--line);padding-block:16px 28px;display:flex;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;color:var(--faint);font-size:12.5px}
+@media(max-width:980px){.fgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fgrid .fcol:last-child{grid-column:1/-1}}
+@media(max-width:620px){.fgrid{grid-template-columns:minmax(0,1fr);gap:28px;padding-block:34px 26px}}
+
+/* ---------- short forms: a "cloud" with the full form on hover (mouse only) ---------- */
+@media(hover:hover) and (pointer:fine){
+  .term{border-bottom:1px dotted color-mix(in srgb,var(--haz) 70%,transparent);cursor:help}
+  .term:hover{color:var(--haz)}
+}
+#termTip{position:fixed;z-index:130;max-width:280px;padding:9px 13px;border-radius:12px;background:var(--raise);border:1px solid var(--line2);box-shadow:0 12px 30px rgba(0,0,0,.45);font-size:12.5px;line-height:1.45;color:var(--dim);pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .15s,transform .15s}
+#termTip.on{opacity:1;transform:none}
+#termTip b{display:block;color:var(--tx);font-size:13px;margin-bottom:2px}
+#termTip b span{font-family:var(--mono);color:var(--haz);margin-right:7px;font-size:11.5px;letter-spacing:.06em}
+#termTip::after{content:"";position:absolute;left:var(--ax,50%);width:10px;height:10px;background:var(--raise);border:1px solid var(--line2);transform:translateX(-50%) rotate(45deg)}
+#termTip.up::after{bottom:-6px;border-top:0;border-left:0}
+#termTip.down::after{top:-6px;border-bottom:0;border-right:0}
+
+/* ---------- team ---------- */
+.tlead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:center;padding:28px;background:linear-gradient(135deg,var(--ink2),var(--ink3));border:1px solid var(--line2);border-radius:18px;margin-bottom:22px;position:relative;overflow:hidden}
+.tlead::after{content:"";position:absolute;right:-40px;top:-40px;width:220px;height:220px;border-radius:50%;background:repeating-linear-gradient(180deg,color-mix(in srgb,var(--haz) 16%,transparent) 0 2px,transparent 2px 7px);opacity:.5;pointer-events:none}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
+.tcard{background:var(--ink2);border:1px solid var(--line);border-radius:16px;padding:24px;text-align:center;display:flex;flex-direction:column;align-items:center;transition:border-color .2s,transform .2s}
+.tcard:hover{border-color:var(--line2);transform:translateY(-2px)}
+.tav{width:112px;height:112px;border-radius:50%;flex:none;position:relative;display:grid;place-items:center;overflow:hidden;border:2px solid var(--haz);
+  background:repeating-linear-gradient(180deg,var(--ink3) 0 5px,var(--raise) 5px 6px);box-shadow:0 0 0 6px color-mix(in srgb,var(--haz) 10%,transparent)}
+.tav span{font-family:var(--display);font-variation-settings:"wdth" 122;font-weight:900;font-size:36px;color:var(--haz);letter-spacing:.02em}
+.tav img{width:100%;height:100%;object-fit:cover;display:block}
+.tlead .tav{width:140px;height:140px}.tlead .tav span{font-size:44px}
+.tkind{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--haz);margin-bottom:6px}
+.tname{font-family:var(--display);font-variation-settings:"wdth" 112;font-size:21px;font-weight:800;line-height:1.2;color:var(--tx)}
+.tlead .tname{font-size:28px}
+.tdes{color:var(--dim);font-size:14px;margin-top:4px}
+.tcard .tdes{min-height:2.9em}
+.tmeta{color:var(--faint);font-size:13px;margin-top:2px}
+.ticons{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.tcard .ticons{justify-content:center}
+.ticons a{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line2);color:var(--dim);background:var(--ink);transition:.15s}
+.ticons a:hover{color:#0A1120;background:var(--haz);border-color:var(--haz);transform:translateY(-2px)}
+.ticons svg{width:18px;height:18px}
+@media(max-width:620px){.tlead{grid-template-columns:1fr;text-align:center;justify-items:center;padding:24px 18px}.tlead .ticons{justify-content:center}}
+
+/* ---------- FAQ ---------- */
+.fqtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.fqsec{margin-bottom:34px;scroll-margin-top:90px}
+.fqsec h3{font-size:15px;font-family:var(--mono);font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-bottom:12px;font-variation-settings:normal}
+.fq{background:var(--ink2);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;transition:border-color .2s}
+.fq[open]{border-color:var(--line2)}
+.fq summary{list-style:none;cursor:pointer;padding:16px 52px 16px 18px;font-weight:600;color:var(--tx);position:relative;font-size:15px}
+.fq summary::-webkit-details-marker{display:none}
+.fq summary::after{content:"+";position:absolute;right:18px;top:50%;transform:translateY(-50%);width:24px;height:24px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;font-family:var(--mono);color:var(--haz);font-size:15px;line-height:1}
+.fq[open] summary::after{content:"−"}
+.fq summary:hover{color:var(--haz)}
+.fqa{padding:0 18px 18px;color:var(--dim);font-size:14.5px}
+.fqa p+p,.fqa p+ul,.fqa ul+p{margin-top:10px}
+.fqa ul{padding-left:20px;display:grid;gap:5px}
+.fqa b{color:var(--tx);font-weight:600}
+.fqa table{margin-top:10px;max-width:460px}
+.tedit{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}.tcard .tedit{justify-content:center}.tedit .btn{padding:6px 11px;font-size:12px}
+.tadd{border-style:dashed;justify-content:center;gap:10px;color:var(--dim);min-height:260px;font-size:14px}
+.tadd span{width:64px;height:64px;border-radius:50%;border:2px dashed var(--line2);display:grid;place-items:center;font-size:32px;color:var(--haz);font-family:var(--mono)}
+.tadd:hover{color:var(--haz);border-color:var(--haz)}
+.fqmore{text-align:center;padding:26px;border:1px dashed var(--line2);border-radius:14px;color:var(--dim)}
 .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);opacity:0;background:var(--ta);color:#06261A;padding:11px 18px;border-radius:10px;font-weight:600;font-size:14px;z-index:120;transition:.25s;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
@@ -382,11 +463,20 @@ textarea{width:100%;padding:11px 13px;background:var(--ink);border:1px solid var
 @media(max-width:900px){
   .hero{grid-template-columns:1fr;padding-top:30px}#heroCanvas{height:300px}.hstage{order:-1}
   .res{grid-template-columns:1fr}
+}
+/* seven tabs no longer fit beside the logo below this width: give them their own row */
+@media(max-width:1120px){
   .bar{flex-wrap:wrap;padding-block:10px;gap:10px}
-  nav{margin-left:0;order:3;width:100%;flex-wrap:nowrap;overflow-x:auto}nav button{flex:1;padding:8px 8px;font-size:12.5px;white-space:nowrap}
+  nav{margin-left:0;order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
+  nav button{flex:1;padding:8px 8px;font-size:12.5px;white-space:nowrap}
   .who{margin-left:auto}
 }
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.ttrack{flex-wrap:wrap;width:auto;gap:12px 30px;padding-inline:20px}}
+/* Computers with animations turned off (Windows: Settings → Accessibility → Visual effects → Animation effects)
+   ask websites not to move things. The facts then sit still in one line you can scroll sideways,
+   instead of every fact stacking into one big block. */
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}
+  .ticker{overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line2) transparent;mask-image:linear-gradient(90deg,#000 92%,transparent)}
+  .ttrack{padding-inline:22px}.ttrack .dup{display:none}}
 </style>
 
 <header>
@@ -397,6 +487,8 @@ textarea{width:100%;padding:11px 13px;background:var(--ink);border:1px solid var
    <button data-go="bay">Machines</button>
    <button data-go="cost">Cost estimator</button>
    <!-- Booking switched off for now (kept for later): <button data-go="book">Book a slot</button> -->
+   <button data-go="faq">FAQ</button>
+   <button data-go="team">Team</button>
    <button data-go="dash" id="navDash">My jobs</button>
    <button data-go="admin" id="navAdmin" class="hide">Admin</button>
   </nav>
@@ -435,7 +527,7 @@ textarea{width:100%;padding:11px 13px;background:var(--ink);border:1px solid var
   <div class="shead">
    <span class="tag">How Comet Center works</span>
    <h2>Idea to part in five moves</h2>
-   <p>Every student follows the same path, whether it's your first Benchy or a 24-hour print on the Giga.</p>
+   <p>Everyone follows the same path, whether it's your first Benchy or a 24-hour print on the Giga.</p>
   </div>
   <div class="journey">
    <button class="jstep" id="jFind"><b>Find the machine</b><small>Answer four questions about your part.</small></button>
@@ -520,9 +612,54 @@ textarea{width:100%;padding:11px 13px;background:var(--ink);border:1px solid var
 
 <!-- ============ ADMIN ============ -->
 <div id="v-admin" class="hide"><section class="wrap" id="admin"></section></div>
+
+<!-- ============ FAQ ============ -->
+<div id="v-faq" class="hide"><section class="wrap" id="faq"></section></div>
+
+<!-- ============ TEAM ============ -->
+<div id="v-team" class="hide"><section class="wrap" id="team"></section></div>
 </main>
 
-<footer><div class="wrap"><span>Comet Center · IIT Hyderabad · Learn. Build. Scale.</span><span>© <span id="year">2026</span> Maker Lab, Comet Center, IIT Hyderabad. All rights reserved.</span></div></footer>
+<!-- <footer><div class="wrap"><span>Comet Center · IIT Hyderabad · Learn. Build. Scale.</span><span>© <span id="year">2026</span> Maker Lab, Comet Center, IIT Hyderabad. All rights reserved.</span></div></footer> -->
+<footer>
+ <div class="wrap fgrid">
+  <div class="fcol">
+   <h5>Visit us</h5>
+   <div class="fbrand">Comet Center</div>
+   <div style="color:var(--faint)">Maker Lab · IIT Hyderabad · Learn. Build. Scale.</div>
+   <div class="fline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg><div><b>Address</b><span id="fAddr"></span></div></div>
+   <div class="fline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div><b>Lab hours</b><span id="fHours"></span><br>Job desk: <span data-desk>9–10 AM</span></div></div>
+   <div class="flinks"><button data-go="bay">Machines</button><button data-go="cost">Cost estimator</button><button data-go="faq">FAQ</button><button data-go="team">Team</button></div>
+  </div>
+  <div class="fcol fhead" id="fHead"></div>
+  <div class="fcol">
+   <h5>Find the lab</h5>
+   <div class="fmap"><span class="pin">TIP Building</span><iframe id="fMap" title="Map: Comet Center, TIP Building, IIT Hyderabad" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+   <a class="btn ghost sm fdir" id="fDir" target="_blank" rel="noopener noreferrer">Get directions in Google Maps ↗</a>
+  </div>
+ </div>
+ <div class="wrap fbot"><span>Comet Center · IIT Hyderabad · Learn. Build. Scale.</span><span>© <span id="year">2026</span> Maker Lab, Comet Center, IIT Hyderabad. All rights reserved.</span></div>
+</footer>
+<div id="termTip" role="tooltip" aria-hidden="true"></div>
+
+<!-- Team page editor: only the lab account sees the buttons that open it -->
+<div class="modal" id="teamModal" role="dialog" aria-modal="true" aria-labelledby="tmTitle"><div class="mbox">
+ <h3 id="tmTitle">Add a team member</h3>
+ <p>Leave a box empty to hide it. Links must start with https://.</p>
+ <form id="tmForm" novalidate>
+  <label for="tmName">Name</label><input id="tmName" maxlength="80" required>
+  <div id="tmTitleWrap"><label for="tmKind">Label above the name</label><input id="tmKind" maxlength="60" placeholder="Head of the Lab"></div>
+  <label for="tmDes">Designation</label><input id="tmDes" maxlength="160" placeholder="M.Tech, Mechanical & Aerospace Engineering">
+  <label for="tmEmail">Email</label><input id="tmEmail" type="email" maxlength="120">
+  <div id="tmPhoneWrap"><label for="tmPhone">Office phone</label><input id="tmPhone" maxlength="30" placeholder="+91-40-2301-6657"></div>
+  <label for="tmIn">LinkedIn link</label><input id="tmIn" maxlength="300" placeholder="https://www.linkedin.com/in/…">
+  <div id="tmIgWrap"><label for="tmIg">Instagram link</label><input id="tmIg" maxlength="300" placeholder="https://www.instagram.com/…"></div>
+  <div id="tmWebWrap"><label for="tmWeb">Web page</label><input id="tmWeb" maxlength="300" placeholder="https://…"></div>
+  <label for="tmPhoto">Photo or avatar link (optional)</label><input id="tmPhoto" maxlength="300" placeholder="https://… or assets/team/name.png">
+  <div class="formerr" id="tmErr"></div>
+  <div class="cta-row"><button class="btn" type="submit" id="tmSave">Save</button><button class="btn ghost" type="button" id="tmCancel">Cancel</button></div>
+ </form>
+</div></div>
 
 <div class="modal" id="jobModal" role="dialog" aria-modal="true" aria-labelledby="jmTitle"><div class="mbox">
  <h3 id="jmTitle">Generate your job</h3>
@@ -549,7 +686,7 @@ textarea{width:100%;padding:11px 13px;background:var(--ink);border:1px solid var
  <h3 id="lgTitle">Sign in</h3>
  <p>Anyone can explore the machines and price a part without signing in. Sign in to generate a job or book a slot.</p>
  <div class="lopts" id="lopts">
-  <button class="lopt" data-role="student"><span class="gl">G</span><span><b>IIT Hyderabad student or staff</b><small>Continue with your IITH Google account (any @…iith.ac.in email)</small></span></button>
+  <button class="lopt" data-role="student"><span class="gl">G</span><span><b>IIT Hyderabad</b><small>Students, staff and faculty. Continue with your IITH Google account (any @…iith.ac.in email)</small></span></button>
   <button class="lopt" data-role="external"><span class="gl">G</span><span><b>From outside IITH</b><small>Continue with any Google account to book and get quotes</small></span></button>
   <!-- Guest option removed: all content is open without sign-in.
   <button class="lopt" data-role="guest"><span class="gl g2">→</span><span><b>Just exploring</b><small>Browse as a guest, no sign-in</small></span></button> -->
@@ -560,7 +697,7 @@ textarea{width:100%;padding:11px 13px;background:var(--ink);border:1px solid var
   <div class="note" style="margin-bottom:16px"><strong>One last step.</strong> Check your details. Staff use them to match your job sheet at the desk.</div>
   <label for="lname">Full name</label><input id="lname" autocomplete="name" maxlength="80" placeholder="Ananya Rao">
   <label for="lemail">Google account</label><input id="lemail" type="email" disabled>
-  <div id="lrollWrap"><label for="lroll">Roll number</label><input id="lroll" maxlength="30" placeholder="CS22BTECH11001"></div>
+  <div id="lrollWrap"><label for="lroll">Roll number or staff ID</label><input id="lroll" maxlength="30" placeholder="CS22BTECH11001"></div>
   <div class="formerr" id="lerr2"></div>
   <div class="cta-row"><button class="btn" type="submit">Save and continue</button></div>
  </form>
@@ -584,6 +721,7 @@ addEventListener("error",e=>{
 <script src="config/settings.js"></script>
 <script src="config/machines.js"></script>
 <script src="config/pricing.js"></script>
+<script src="config/team.js"></script>
 <script src="config/firebase.js"></script>
 <!-- Firebase sign-in and database (exposes window.Backend) -->
 <script type="module" src="js/backend.js"></script>
@@ -628,6 +766,18 @@ Object.entries(CP.estimator).forEach(([k,c])=>{
 const IITH_RE=new RegExp("@([a-z0-9-]+\\.)*"+String(CFG.iithDomain||"iith.ac.in").toLowerCase().replace(/\./g,"\\.")+"$");
 const PAY={upi:CFG.payment.upiId,payee:CFG.payment.payeeName,placeholder:CFG.payment.placeholder!==false};
 const DESK=CFG.jobDesk.hours;
+// Where and when (config/settings.js → lab) and the people (config/team.js)
+const LAB=Object.assign({address:"Comet Center, TIP Building, IIT Hyderabad",hours:"",map:"TIP Building, IIT Hyderabad"},CFG.lab||{});
+let TEAM=Object.assign({head:null,members:[]},window.COMET_TEAM||{});
+// Once the lab account edits the Team page, the people come from the database (config/team) instead.
+const PERSON_KEYS=["name","title","designation","institute","address","phone","email","website","linkedin","instagram","photo"];
+const cleanPerson=p=>p&&typeof p==="object"?Object.fromEntries(PERSON_KEYS.map(k=>[k,typeof p[k]==="string"?p[k].slice(0,300):""])):null;
+function loadTeam(){
+  if(!backendOK()||!Backend.getTeam)return;
+  Backend.getTeam().then(t=>{if(!t)return;
+    TEAM={head:cleanPerson(t.head),members:(Array.isArray(t.members)?t.members:[]).slice(0,40).map(cleanPerson).filter(Boolean),fromDb:true};
+    renderFooter();if(current==="team")renderTeam()},e=>console.warn("team load failed",e));
+}
 // File uploads to the lab Drive (config/settings.js → uploads). Off when url is "".
 const UPL=CFG.uploads&&CFG.uploads.url?{url:CFG.uploads.url,maxMB:CFG.uploads.maxMB||30}:null;
 
@@ -672,7 +822,7 @@ function decide(a){
   }
   if(mat==="metal") return need==="fine"&&size==="tiny"
     ? {m:"edm",why:"Tiny, precise metal parts suit wire EDM. Staff run it, so prepare your DXF and submit it at the desk."}
-    : {m:"mill",why:"A three-dimensional metal part means milling. Simulate on W-02 first, then staff induction on the mill."};
+    : {m:"mill",why:"A three-dimensional metal part means milling. Simulate on "+MACHINES.sim.code+" first, then staff induction on the mill."};
   if(mat==="hard") return {m:"waterjet",why:"Hard and brittle materials are cut on the waterjet. If you need a 3D shape, print it on the A1 first as a check."};
   if(size==="huge") return {m:"giga",why:"Over half a metre needs the OrangeStorm Giga, with 800 × 800 × 1000 mm of room. Book the bed early."};
   if(size==="large") return need==="multi"
@@ -1068,7 +1218,7 @@ function initViewer(cv,key){
 /* ============================================================
    NAVIGATION
 ============================================================ */
-const views=["home","bay","detail",/*"train",*/"cost",/*"book",*/"dash","admin"];
+const views=["home","bay","detail",/*"train",*/"cost",/*"book",*/"dash","admin","faq","team"];
 let current="home";
 function go(v,arg){
   if(v==="train"){v="detail"} // training removed for now: send old links to the machine page
@@ -1087,7 +1237,10 @@ function go(v,arg){
   if(v==="admin")renderAdmin();
   if(v==="bay")renderBay();
   if(v==="cost")openCost(arg);
+  if(v==="faq")renderFaq(arg);
+  if(v==="team")renderTeam();
   // if(v==="book")renderBook(arg); // booking switched off for now
+  markAllTerms();
   try{history.replaceState(null,"","#"+v+(v==="detail"&&typeof arg==="string"?"/"+arg:""))}catch(e){}
 }
 document.addEventListener("click",e=>{
@@ -1099,8 +1252,9 @@ const A=x=>esc(JSON.stringify(x));
    HOME: ticker + wizard
 ============================================================ */
 function renderTicker(){
-  const items=Object.values(MACHINES).flatMap(m=>m.facts.slice(0,2).map(f=>`<span><b>${m.code}</b>${esc(f)}</span>`));
-  $("#ticker").innerHTML=items.join("")+items.join("");
+  const items=Object.values(MACHINES).flatMap(m=>m.facts.slice(0,2).map(f=>`<b>${m.code}</b>${esc(f)}`));
+  // The second copy only makes the scroll loop seamless, so screen readers and the still version skip it.
+  $("#ticker").innerHTML=items.map(t=>`<span>${t}</span>`).join("")+items.map(t=>`<span class="dup" aria-hidden="true">${t}</span>`).join("");
 }
 let wStep=0,wAns=[];
 function renderWiz(){
@@ -1323,7 +1477,7 @@ function certHTML(k){
     <h2>${m.name}</h2>
     <div class="sub">${tierName[m.tier]} · valid for the current academic year</div>
     <div class="cfield"><span>Name</span><b>${esc(u.name)}</b></div>
-    <div class="cfield"><span>${u.role==="student"?"Roll number":"Email"}</span><b class="mono">${esc(u.role==="student"?(u.roll||"").toUpperCase():u.email)}</b></div>
+    <div class="cfield"><span>${u.role==="student"?"Roll / staff ID":"Email"}</span><b class="mono">${esc(u.role==="student"?(u.roll||"").toUpperCase():u.email)}</b></div>
     <div class="cfield"><span>Machine</span><b>${m.code} · ${m.model}</b></div>
     <div class="cfield"><span>Issued</span><b>${c.date}</b></div>
     <div class="cfield"><span>Pass number</span><b class="mono">${c.id}</b></div>
@@ -1523,7 +1677,7 @@ function estimate(){
       R.lines.push({l:`${E.mat} stock`,d:`${st.join(" × ")} mm block · ${fmtG(R.grams)} × ${fmtR(M.r*1000)}/kg`,a:R.grams*M.r});
       R.lines.push({l:"Cutter wear",d:`${Math.round(cut*c)} cutting min × ${fmtR(PRICING.tooling)}/min`,a:cut*c*PRICING.tooling});
       R.extra=`${(rem/1000).toFixed(0)} cm³ removed per part · 30 min setup`;
-      R.notes.push("Stock is the part's bounding box plus 3 mm a side, rounded up to 5 mm. Simulate on W-02 for an exact cycle time.");
+      R.notes.push("Stock is the part's bounding box plus 3 mm a side, rounded up to 5 mm. Simulate on "+MACHINES.sim.code+" for an exact cycle time.");
     }
     if(cfg.kind==="lathe"){
       const ix=dims.indexOf(Math.max(...dims)),L=dims[ix],Dm=Math.max(...dims.filter((_,i)=>i!==ix));
@@ -1598,7 +1752,7 @@ function renderCostForm(){
     <div class="fileline"><span class="mono" id="eName">${esc(E.name)}</span>${E.sample?"":`<button class="linkbtn" id="eSample">Use the sample</button>`}</div>
    </div>
    <div class="field"><span class="flabel">Pricing for</span>
-    <div class="seg" id="eUser"><button data-v="student" class="${E.user==="student"?"on":""}">IITH student</button><button data-v="external" class="${E.user==="external"?"on":""}">External</button></div></div>
+    <div class="seg" id="eUser"><button data-v="student" class="${E.user==="student"?"on":""}">IITH</button><button data-v="external" class="${E.user==="external"?"on":""}">External</button></div></div>
    <div class="row2">
     <div class="field"><label for="eMat">Material</label><select id="eMat">${cfg.mats.map(m=>`<option ${m===E.mat?"selected":""}>${m}</option>`).join("")}</select></div>
     <div class="field"><label for="eUnits">File units</label><select id="eUnits"><option value="1" ${E.units===1?"selected":""}>Millimetres</option><option value="10" ${E.units===10?"selected":""}>Centimetres</option><option value="25.4" ${E.units===25.4?"selected":""}>Inches</option></select></div>
@@ -1659,7 +1813,7 @@ function updateEstimate(){
   buildEstScene(R);
   if(R.err){out.innerHTML=`<div class="errbox"><b>${R.mismatch?"Wrong file type for this machine":"Nothing to estimate yet"}</b>${esc(R.err)}${R.mismatch?`<div style="margin-top:12px"><button class="btn sm" id="eUseSample">Use the sample instead</button></div>`:""}</div>`;
     const b=$("#eUseSample");if(b)b.onclick=()=>{loadSample();renderCostForm();updateEstimate()};return}
-  const m=MACHINES[E.k],B=PRICING.bands[R.band],who=E.user==="student"?"IITH student":"External";
+  const m=MACHINES[E.k],B=PRICING.bands[R.band],who=E.user==="student"?"IITH":"External";
   const dims=R.dims.map(x=>x<10?x.toFixed(1):Math.round(x)).join(" × ");
   out.innerHTML=`
    <div class="total">
@@ -1684,7 +1838,7 @@ function updateEstimate(){
      <tr><td>${who} rate, job ${B.label.toLowerCase()}<small>multiplier on base cost</small></td><td class="r mono">× ${R.mult}</td></tr>
      <tr><td><b>Estimated price</b></td><td class="r mono"><b>${fmtR(R.total)}</b></td></tr></tbody></table></div></div>
    <div class="panel"><h4>Rate by job length</h4><div class="tscroll"><table class="tbl ladder">
-     <thead><tr><th>Job time</th><th class="r" style="text-align:center">IITH student</th><th style="text-align:center">External</th></tr></thead><tbody>
+     <thead><tr><th>Job time</th><th class="r" style="text-align:center">IITH</th><th style="text-align:center">External</th></tr></thead><tbody>
      ${PRICING.bands.map((b,i)=>`<tr class="${i===R.band?"onrow":""}"><td>${b.label}</td><td class="cell ${i===R.band&&E.user==="student"?"on":""}">× ${b.student}</td><td class="cell ${i===R.band&&E.user==="external"?"on":""}">× ${b.external}</td></tr>`).join("")}
      </tbody></table></div>
      <p style="font-size:12.5px;color:var(--faint);margin-top:10px">Multipliers apply to the cost of material and consumables. Longer jobs tie up the machine, so they carry a higher rate.</p></div>
@@ -1705,7 +1859,7 @@ function startJob(){
   if(E.sample){toast("Drop in your own file first. The sample can't be made into a job.");$("#drop").scrollIntoView({behavior:"smooth",block:"center"});return}
   if(!signedIn()){openLogin(startJob);return}
   const role=S.user.role==="external"?"external":"student";
-  if(E.user!==role){E.user=role;E.userSet=true;renderCostForm();updateEstimate();toast(`Priced at the ${role==="student"?"IITH student":"external"} rate for your account`)}
+  if(E.user!==role){E.user=role;E.userSet=true;renderCostForm();updateEstimate();toast(`Priced at the ${role==="student"?"IITH":"external"} rate for your account`)}
   const R=estimate();if(R.err){toast(R.err);return}
   const m=MACHINES[E.k];
   $("#jmSum").innerHTML=`<strong>${m.code} · ${esc(m.name)}</strong><br>${esc(E.name)} · ${E.copies} × ${esc(E.mat)}<br>About ${fmtH(R.hours)} · <strong>${fmtR(R.total)}</strong> estimated`;
@@ -1828,7 +1982,7 @@ function jobPDF(j){
   const row=(a,b,x0=L,x1=L+42,wrap=Rr-L-42)=>{d.setFont("helvetica","normal");d.setFontSize(10);d.setTextColor(...dim);d.text(String(a),x0,y);
     d.setTextColor(...ink);const ls=d.splitTextToSize(String(b??"-"),wrap);d.text(ls,x1,y);y+=5.6*ls.length};
   // left column: student + job, right: preview
-  const top=y;h("Student");row("Name",j.user.name);row(j.user.role==="student"?"Roll number":"Account",j.user.role==="student"?j.user.roll:"External");row("Email",j.user.email);
+  const top=y;h("Requested by");row("Name",j.user.name);row(j.user.role==="student"?"Roll / staff ID":"Account",j.user.role==="student"?j.user.roll:"External");row("Email",j.user.email);
   y+=3;h("Job");row("Machine",`${j.machine.code} · ${j.machine.name}`);row("File",j.file);j.settings.forEach(([a,b])=>row(a,b));
   row("Part size",j.dims.join(" x ")+" mm");row("Fit",(j.fits?"Fits. ":"Too big. ")+j.fitMsg);row("Job time",fmtH(j.hours));row("Material",fmtG(j.grams));
   if(j.link)row("File link",j.link);if(j.note)row("Notes",j.note);
@@ -1837,7 +1991,7 @@ function jobPDF(j){
   j.lines.forEach(l=>{d.setFont("helvetica","normal");d.setFontSize(10);d.setTextColor(...ink);d.text(l.l,L,y);d.text(rs(l.a),Rr,y,{align:"right"});y+=4.4;
     d.setFontSize(8.5);d.setTextColor(...dim);d.text(d.splitTextToSize(l.d.replace(/₹/g,"Rs. "),120),L,y);y+=5});
   d.setFontSize(10);d.setTextColor(...ink);d.text("Base cost",L,y);d.text(rs(j.base),Rr,y,{align:"right"});y+=5.6;
-  d.text(`${j.user.role==="student"?"IITH student":"External"} rate, job ${j.band.toLowerCase()}`,L,y);d.text("x "+j.mult,Rr,y,{align:"right"});y+=4;
+  d.text(`${j.user.role==="student"?"IITH":"External"} rate, job ${j.band.toLowerCase()}`,L,y);d.text("x "+j.mult,Rr,y,{align:"right"});y+=4;
   d.setDrawColor(...ink);d.line(L,y,Rr,y);y+=7;d.setFont("helvetica","bold");d.setFontSize(15);d.text("Amount to pay",L,y);d.text(rs(j.total),Rr,y,{align:"right"});y+=10;
   // payment block
   if(y>215){d.addPage();y=20}
@@ -2004,7 +2158,7 @@ function renderDash(){
   const today=iso(dayDate(0));
   const bk=S.bookings.filter(b=>b.day>=today).sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:a.hours[0]-b.hours[0]);
   $("#dash").innerHTML=`
-   <div class="shead"><span class="tag">${esc(u.role==="student"?(u.roll||"").toUpperCase():u.email)} · ${u.role==="student"?"IITH student":"External"}</span>
+   <div class="shead"><span class="tag">${esc(u.role==="student"?(u.roll||"").toUpperCase():u.email)} · ${u.role==="student"?"IITH":"External"}</span>
    <h2>${esc(u.name.split(" ")[0])}'s passes</h2>
    <p>${held.length?`You hold ${held.length} of ${Object.keys(MACHINES).length} passes at Comet Center.`:"You don't hold any passes yet. Each module takes about 25 minutes."}</p></div>
    <h4 class="tag">Upcoming bookings</h4>
@@ -2106,7 +2260,7 @@ function renderAdmin(){
    <div class="kpis">${[["awaiting"],["verified"],["printing"],["ready"],["collected"],["all","All jobs"]].map(([s,l])=>`<button class="kpi ${AD.f===s?"on":""}" data-f="${s}"><span>${l||JOB_ST[s]}</span><b>${cnt[s]||0}</b></button>`).join("")}</div>
    <div class="atools"><input id="aQ" placeholder="Search job ID, name, roll number, email or machine" value="${esc(AD.q)}"><button class="btn ghost sm" id="aCsv">Download as Excel (CSV)</button></div>
    <div class="panel" style="padding:8px 8px 4px"><div class="tscroll"><table class="tbl jtbl">
-    <thead><tr><th>Job</th><th>Student</th><th>Machine</th><th class="r">Amount</th><th>Status</th><th>Created</th></tr></thead>
+    <thead><tr><th>Job</th><th>Requested by</th><th>Machine</th><th class="r">Amount</th><th>Status</th><th>Created</th></tr></thead>
     <tbody>${list.length?list.map(j=>`
      <tr class="jrow ${AD.open===j.id?"open":""}" data-id="${esc(j.id)}"><td class="mono">${esc(j.id)}</td><td>${esc(j.user.name)}<small>${esc(j.user.roll||j.user.email)}</small></td><td>${esc(j.machine.code)}<small>${esc(j.machine.name)}</small></td><td class="r mono">${fmtR(j.total)}</td><td>${pill(j.status)}</td><td><small style="color:var(--dim)">${fmtDT(j.created)}</small></td></tr>
      ${AD.open===j.id?`<tr class="jdet"><td colspan="6">${jobDetailHTML(j)}</td></tr>`:""}`).join("")
@@ -2140,9 +2294,9 @@ function jobDetailHTML(j){
   const i=JOB_FLOW.indexOf(j.status),next=JOB_FLOW[i+1];
   return `<div class="jgrid">
    <div class="stack" style="gap:14px">
-    <div class="panel"><h4>Student</h4>
+    <div class="panel"><h4>Requested by</h4>
      <div class="spec"><span>Name</span><b>${esc(j.user.name)}</b></div>
-     <div class="spec"><span>${j.user.role==="student"?"Roll number":"Account"}</span><b>${esc(j.user.role==="student"?j.user.roll:"External")}</b></div>
+     <div class="spec"><span>${j.user.role==="student"?"Roll / staff ID":"Account"}</span><b>${esc(j.user.role==="student"?j.user.roll:"External")}</b></div>
      <div class="spec"><span>Email</span><b>${esc(j.user.email)}</b></div></div>
     <div class="panel"><h4>Job</h4>
      <div class="spec"><span>Machine</span><b>${esc(j.machine.code)} · ${esc(j.machine.name)}</b></div>
@@ -2198,7 +2352,7 @@ function bindJobDetail(id){
   $("#admin").querySelectorAll(".jdet input,.jdet button").forEach(el=>el.addEventListener("click",e=>e.stopPropagation()));
 }
 function downloadCSV(list){
-  const cols=[["Job ID",j=>j.id],["Created",j=>new Date(j.created).toISOString()],["Status",j=>JOB_ST[j.status]],["Name",j=>j.user.name],["Roll number",j=>j.user.roll],["Email",j=>j.user.email],["Type",j=>j.user.role==="student"?"IITH":"External"],
+  const cols=[["Job ID",j=>j.id],["Created",j=>new Date(j.created).toISOString()],["Status",j=>JOB_ST[j.status]],["Name",j=>j.user.name],["Roll / staff ID",j=>j.user.roll],["Email",j=>j.user.email],["Type",j=>j.user.role==="student"?"IITH":"External"],
     ["Machine",j=>j.machine.code+" "+j.machine.name],["File",j=>j.file],["File link",j=>j.link],["Uploaded file",j=>j.upload&&!j.fileDeletedAt?"https://drive.google.com/file/d/"+j.upload.fileId+"/view":""],["Settings",j=>j.settings.map(s=>s.join(": ")).join("; ")],["Job time (h)",j=>j.hours.toFixed(2)],["Material (g)",j=>Math.round(j.grams)],
     ["Base cost (Rs)",j=>Math.round(j.base)],["Multiplier",j=>j.mult],["Amount (Rs)",j=>j.total],["Transaction ID",j=>j.txn],["Verified by",j=>j.verifiedBy||""],["Verified at",j=>j.verifiedAt?new Date(j.verifiedAt).toISOString():""],["Shelf",j=>j.shelf],["Notes",j=>j.note]];
   // A leading = + - @ would make Excel run the cell as a formula, so prefix a quote mark
@@ -2276,7 +2430,7 @@ function countJobs(){clearTimeout(countJobs.t);countJobs.t=setTimeout(()=>Backen
 let authKnown=false,bootRoute=null;
 function onAuth(u){
   const before=S.user;S.user=u;
-  startUserListeners();paintUser();
+  startUserListeners();paintUser();if(current==="team")renderTeam();
   if(u&&!E.userSet)E.user=u.role==="external"?"external":"student";
   if(u&&u.needsProfile){showProfileForm(u)}
   else if(u&&$("#login").classList.contains("on")){
@@ -2291,7 +2445,7 @@ function onAuth(u){
 }
 function initBackend(){
   if(initBackend.done)return;initBackend.done=true;
-  if(backendOK())Backend.onUser(onAuth);
+  if(backendOK()){Backend.onUser(onAuth);loadTeam()}
   else{authKnown=true;if(bootRoute){const r=bootRoute;bootRoute=null;go(r)}}
 }
 addEventListener("backend-ready",initBackend);
@@ -2310,6 +2464,239 @@ function paintUser(){
 }
 
 /* ============================================================
+   FOOTER, TEAM AND FAQ
+============================================================ */
+const httpsUrl=u=>/^https:\/\/[^\s"<>]+$/.test(u||"")?u:"";
+const ICON={
+  email:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>`,
+  phone:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>`,
+  website:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>`,
+  linkedin:`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45z"/></svg>`,
+  instagram:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>`,
+};
+// One person's links as round icons. Empty links are left out.
+function personLinks(p,keys){
+  const first=String(p.name||"").split(" ")[0];
+  const L={
+    email:/^[^@\s"<>]+@[^@\s"<>]+\.[^@\s"<>]+$/.test(p.email||"")&&{href:"mailto:"+p.email,label:"Email "+p.email},
+    phone:p.phone&&{href:"tel:"+String(p.phone).replace(/[^\d+]/g,""),label:"Call "+p.phone+" (office)"},
+    website:httpsUrl(p.website)&&{href:p.website,label:first+"'s faculty page",out:1},
+    linkedin:httpsUrl(p.linkedin)&&{href:p.linkedin,label:first+" on LinkedIn",out:1},
+    instagram:httpsUrl(p.instagram)&&{href:p.instagram,label:first+" on Instagram",out:1},
+  };
+  return keys.filter(k=>L[k]).map(k=>`<a href="${esc(L[k].href)}" aria-label="${esc(L[k].label)}" title="${esc(L[k].label)}"${L[k].out?` target="_blank" rel="noopener noreferrer"`:""}>${ICON[k]}</a>`).join("");
+}
+const initials=n=>String(n||"").replace(/^(dr|prof|mr|ms|mrs)\.?\s+/i,"").split(/\s+/).filter(w=>/^[A-Za-z]/.test(w)).map(w=>w[0].toUpperCase()).filter((_,i,a)=>i===0||i===a.length-1).join("")||"?";
+// A photo or 3D avatar from assets/, or the initials on printed-layer stripes
+function avatar(p){
+  const ini=initials(p.name),src=/^(assets\/[\w\/.-]+|https:\/\/[^\s"<>]+)$/.test(p.photo||"")?p.photo:"";
+  return `<div class="tav">${src?`<img src="${esc(src)}" alt="${esc(p.name)}" loading="lazy" onerror="this.outerHTML='<span>${esc(ini)}</span>'">`:`<span aria-hidden="true">${esc(ini)}</span>`}</div>`;
+}
+function renderFooter(){
+  $("#fAddr").textContent=LAB.address;
+  $("#fHours").textContent=LAB.hours;
+  $("#fMap").src="https://maps.google.com/maps?q="+encodeURIComponent(LAB.map)+"&z=17&output=embed";
+  $("#fDir").href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(LAB.map);
+  const h=TEAM.head;if(!h){$("#fHead").remove();return}
+  const d=String(h.designation||""),c=d.indexOf(", "),role=c>0?d.slice(0,c):d,dept=c>0?d.slice(c+2):"";
+  $("#fHead").innerHTML=`<h5>${esc(h.title||"Head of the Lab")}</h5>
+   <div class="fname">${esc(h.name)}</div><div class="fdes">${esc(role)}</div>
+   <p>${[dept,h.institute,h.address].filter(Boolean).map(esc).join("<br>")}</p>
+   <p style="margin-top:8px">${h.phone?`Phone (O): <a href="tel:${esc(String(h.phone).replace(/[^\d+]/g,""))}">${esc(h.phone)}</a><br>`:""}${h.email?`Email: <a href="mailto:${esc(h.email)}">${esc(h.email)}</a>`:""}</p>
+   ${httpsUrl(h.website)?`<p style="margin-top:8px"><a href="${esc(h.website)}" target="_blank" rel="noopener noreferrer">Faculty page ↗</a></p>`:""}`;
+}
+function renderTeam(){
+  const h=TEAM.head,mem=Array.isArray(TEAM.members)?TEAM.members:[],ed=isLabAdmin();
+  const tools=i=>ed?`<div class="tedit">${i==="head"?`<button class="btn ghost sm" data-te="head">Edit</button>`
+    :`<button class="btn ghost sm" data-te="${i}">Edit</button>${i>0?`<button class="btn ghost sm" data-tup="${i}" aria-label="Move up">↑</button>`:""}<button class="btn ghost sm" data-trm="${i}">Remove</button>`}</div>`:"";
+  $("#team").innerHTML=`
+   <div class="shead"><span class="tag">The people behind the machines</span><h2>Team</h2>
+    <p>Comet Center is run by its faculty head and a small team. Questions about a job? Find us at the job desk (${esc(DESK)}) or write to us.</p></div>
+   ${ed?`<div class="note" style="margin-bottom:20px"><strong>You can edit this page</strong> because you're signed in as the lab account. Changes show for everyone straight away.${TEAM.fromDb?"":" Your first save copies the people from config/team.js into the database; after that, edit them here."}</div>`:""}
+   ${h?`<div class="tlead">${avatar(h)}<div style="position:relative;z-index:1">
+     <div class="tkind">${esc(h.title||"Head of the Lab")}</div><div class="tname">${esc(h.name)}</div>
+     <div class="tdes">${esc(h.designation)}</div><div class="tmeta">${esc(h.institute)}</div>
+     <div class="ticons">${personLinks(h,["email","phone","website","linkedin"])}</div>${tools("head")}</div></div>`:""}
+   <div class="tgrid">${mem.map((m,i)=>`<div class="tcard">${avatar(m)}
+     <div class="tname" style="margin-top:18px">${esc(m.name)}</div><div class="tdes">${esc(m.designation)}</div>
+     <div class="ticons">${personLinks(m,["email","linkedin","instagram","website"])}</div>${tools(i)}</div>`).join("")}
+    ${ed?`<button class="tcard tadd" id="tAdd"><span>+</span>Add a team member</button>`:""}</div>`;
+  if(!ed)return;
+  const t=$("#team"),copy=()=>({head:TEAM.head,members:TEAM.members.slice()});
+  $("#tAdd").onclick=()=>openTeamEditor("new");
+  t.querySelectorAll("[data-te]").forEach(b=>b.onclick=()=>openTeamEditor(b.dataset.te==="head"?"head":+b.dataset.te));
+  t.querySelectorAll("[data-tup]").forEach(b=>b.onclick=()=>{const i=+b.dataset.tup,n=copy();[n.members[i-1],n.members[i]]=[n.members[i],n.members[i-1]];saveTeam(n,"Order saved")});
+  t.querySelectorAll("[data-trm]").forEach(b=>b.onclick=()=>{const i=+b.dataset.trm,n=copy();
+    if(!confirm(`Remove ${TEAM.members[i].name} from the Team page?`))return;n.members.splice(i,1);saveTeam(n,"Removed")});
+}
+function saveTeam(next,msg){
+  return Backend.saveTeam(next).then(()=>{TEAM={head:next.head,members:next.members,fromDb:true};renderTeam();renderFooter();toast(msg)},
+    e=>{toast("Couldn't save. "+backendMsg(e));throw e});
+}
+// which: "head", a member's position, or "new"
+let teamEditing=null;
+function openTeamEditor(which){
+  teamEditing=which;const head=which==="head",p=which==="new"?{}:head?TEAM.head||{}:TEAM.members[which]||{};
+  $("#tmTitle").textContent=which==="new"?"Add a team member":head?"Edit the head of the lab":"Edit "+(p.name||"member");
+  [["tmName","name"],["tmKind","title"],["tmDes","designation"],["tmEmail","email"],["tmPhone","phone"],["tmIn","linkedin"],["tmIg","instagram"],["tmWeb","website"],["tmPhoto","photo"]]
+    .forEach(([id,k])=>$("#"+id).value=p[k]||"");
+  $("#tmTitleWrap").hidden=$("#tmPhoneWrap").hidden=!head;$("#tmIgWrap").hidden=head;
+  $("#tmErr").textContent="";$("#teamModal").classList.add("on");$("#tmName").focus();
+}
+$("#tmCancel").onclick=()=>$("#teamModal").classList.remove("on");
+$("#teamModal").onclick=e=>{if(e.target.id==="teamModal")$("#teamModal").classList.remove("on")};
+$("#tmForm").onsubmit=e=>{e.preventDefault();
+  const v=id=>$("#"+id).value.trim(),err=$("#tmErr"),head=teamEditing==="head";
+  const old=teamEditing==="new"?{}:head?TEAM.head||{}:TEAM.members[teamEditing]||{};
+  const p=cleanPerson({...old,name:v("tmName"),designation:v("tmDes"),email:v("tmEmail"),linkedin:v("tmIn"),website:v("tmWeb"),photo:v("tmPhoto"),
+    ...(head?{title:v("tmKind"),phone:v("tmPhone")}:{instagram:v("tmIg")})});
+  const bad=!p.name?"Enter a name.":p.email&&!/^[^@\s"<>]+@[^@\s"<>]+\.[^@\s"<>]+$/.test(p.email)?"That email doesn't look right."
+    :["linkedin","instagram","website"].find(k=>p[k]&&!httpsUrl(p[k]))?"Links must start with https://"
+    :p.photo&&!/^(assets\/[\w\/.-]+|https:\/\/[^\s"<>]+)$/.test(p.photo)?"The photo must be an https:// link or a path like assets/team/name.png.":"";
+  if(bad){err.textContent=bad;return}
+  const n={head:TEAM.head,members:TEAM.members.slice()};
+  if(head)n.head=p;else if(teamEditing==="new")n.members.push(p);else n.members[teamEditing]=p;
+  const btn=$("#tmSave");btn.disabled=true;
+  saveTeam(n,teamEditing==="new"?p.name+" added":"Saved").then(()=>$("#teamModal").classList.remove("on"),()=>{}).finally(()=>btn.disabled=false);
+};
+// FAQ answers use the live settings, machine codes and multipliers, so they stay in step with config/.
+function renderFaq(){
+  const mc=k=>MACHINES[k]?`<b>${esc(MACHINES[k].name)}</b> (${esc(MACHINES[k].code)})`:"";
+  const S=[
+   ["start","Getting started",[
+    ["Who can use Comet Center?",`<p>Everyone at IIT Hyderabad: students, staff and faculty, all at the same <b>IITH</b> rate. People from outside IITH can use it too, at the external rate.</p><p>Sign in with Google. Any @…iith.ac.in account is recognised as IITH automatically.</p>`],
+    ["I've never made anything. Where do I start?",`<p>Open <b>Start here</b> and click <b>Find my machine</b>. Answer four questions about your part and it names the right machine. You don't need to know any machine names.</p><p>Then open that machine's page for its videos, SOP and safety rules, and use the <b>Cost estimator</b> to price the job.</p>`],
+    ["Where is the lab, and when is it open?",`<p>${esc(LAB.address)}.</p><p><b>Lab hours:</b> ${esc(LAB.hours)}. <b>Job desk:</b> ${esc(DESK)}, when you bring your job sheet and pay. The map at the bottom of every page shows the way.</p>`],
+    ["Do I need training before I use a machine?",`<p>It depends on the machine's coloured band:</p><ul><li><b>Self run:</b> read the SOP and watch the videos, then use it on your own.</li><li><b>Induction first:</b> a staff member shows you once, then it's yours.</li><li><b>Staff run only:</b> you prepare the file, staff run the machine for you.</li></ul>`],
+   ]],
+   ["choose","Choosing a machine and material",[
+    ["Which 3D printer should I use?",`<ul>
+      <li>Most everyday parts in PLA, PETG or TPU: ${mc("a1")}.</li>
+      <li>Strong or heat-resistant parts in ABS, ASA, PC or nylon: ${mc("core")}. Its closed, warm box stops them cracking.</li>
+      <li>Multi-colour parts, or supports that dissolve in water: ${mc("xl")}.</li>
+      <li>Very large parts, up to 800 × 800 × 1000 mm: ${mc("giga")}.</li>
+      <li>Big, rough parts like moulds and casting patterns, cheaply: ${mc("garuda")}. It prints from plastic pellets.</li>
+      <li>Fine detail and smooth surfaces, like miniatures: ${mc("saturn")}, a resin printer.</li>
+      <li>Tiny, precise parts like microfluidic chips: ${mc("b9")}.</li></ul><p>Not sure? <b>Find my machine</b> on the Start here page picks for you.</p>`],
+    ["Which material should I pick?",`<ul><li><b>PLA</b> is the default. Cheap, easy and stiff. Softens in a hot car.</li><li><b>PETG</b> is tougher, bends a little before breaking, and copes better with heat and sun.</li><li><b>TPU</b> is rubbery, for grips, bumpers and seals.</li><li><b>ABS and ASA</b> take heat, and ASA survives outdoors.</li><li><b>PC and nylon</b> are the strongest, and the slowest to print.</li><li><b>Resin</b> gives the finest detail, but parts are smaller and more brittle.</li></ul><p>Each machine page lists exactly which materials it takes.</p>`],
+    ["What's the difference between FDM and resin printing?",`<p><b>FDM</b> printers melt a plastic filament and draw your part one layer at a time. Parts are strong and cheap, and can be large, but you can see the layer lines.</p><p><b>Resin</b> printers harden liquid resin with UV light. Layers are far thinner, so surfaces are smooth and detail is sharp, but parts are smaller, more brittle and need washing and curing afterwards.</p>`],
+    ["I need a metal part. What can I use?",`<ul><li>Flat profiles in plate: ${mc("waterjet")}.</li><li>Precise profiles in hard metal: ${mc("edm")}, run by staff.</li><li>Three-dimensional parts: ${mc("mill")}.</li><li>Round parts like shafts and bushes: ${mc("lathe")}.</li></ul><p>Practise your CNC program on the ${mc("sim")} first. Metal machines need an induction or are run by staff.</p>`],
+    ["My part doesn't fit the machine. What now?",`<p>The cost estimator shows <b>Too big</b> when a part won't fit. You can split it into pieces in your CAD software and join them after printing, pick a bigger machine (the ${esc(MACHINES.giga?MACHINES.giga.name:"Giga")} is the largest), or scale the part down.</p>`],
+   ]],
+   ["files","Files",[
+    ["What file should I bring?",`<ul><li><b>STL or OBJ</b> for 3D parts: the printers, mill and lathe.</li><li><b>DXF</b> for flat cutting: the waterjet, router and wire EDM.</li></ul><p>Export in millimetres. The cost estimator reads the same files.</p>`],
+    ["How do I get an STL file?",`<p>From any CAD program (Fusion, SolidWorks, Onshape, Tinkercad): <b>File → Export → STL</b>. You can also download ready-made models from sites like Printables or Thingiverse.</p>`],
+    ["My file is too big to upload.",`<p>${UPL?`Uploads take up to ${UPL.maxMB} MB after the site compresses the file, which is roughly a ${UPL.maxMB*3} MB STL. For anything bigger, `:""}upload the file to Google Drive, set sharing to <b>Anyone with the link</b>, and paste the link in the job box.</p>`],
+    ["What happens to my uploaded file?",`<p>It's saved in the lab's Google Drive, where only lab staff can see it. It's deleted 30 days after your job is collected or cancelled, or 30 days after you created it if it was never paid for.</p>`],
+   ]],
+   ["cost","Cost and payment",[
+    ["How is the price worked out?",`<p><b>Price = (material + consumables) × multiplier.</b> The material weight comes from your file. Consumables are things like cutters, abrasive sand and EDM wire. The multiplier depends on how long the job runs and who it's for:</p>
+     <table class="tbl"><thead><tr><th>Job time</th><th style="text-align:center">IITH</th><th style="text-align:center">External</th></tr></thead><tbody>${PRICING.bands.map(b=>`<tr><td>${esc(b.label)}</td><td style="text-align:center">× ${b.student}</td><td style="text-align:center">× ${b.external}</td></tr>`).join("")}</tbody></table>`],
+    ["Why does a longer job cost more?",`<p>A long job keeps the machine busy and away from everyone else, so the multiplier rises with job time. If a part is slow, try a bigger layer height or fewer copies in the cost estimator.</p>`],
+    ["Is the estimate the final price?",`<p>It's an estimate. Staff check your file at the desk and confirm the price before you pay.</p>`],
+    ["How do I pay?",`<p>Click <b>Generate your job</b> in the cost estimator. You get a job sheet (PDF) with a UPI QR code. Bring it to the job desk (${esc(DESK)}). Staff confirm the price, you pay by scanning the QR with any UPI app, and your job joins the queue.</p>`],
+    ["Can I cancel a job?",`<p>Yes. Ask the staff at the job desk and they'll cancel it. If you've already paid, talk to them about it there.</p>`],
+   ]],
+   ["after","After you submit",[
+    ["What happens after I generate my job?",`<p>Follow it on <b>My jobs</b>. It moves through:</p><ul><li><b>Awaiting payment:</b> bring the job sheet to the desk and pay.</li><li><b>Paid · verified:</b> you're in the queue.</li><li><b>In progress:</b> your part is being made.</li><li><b>Ready to collect:</b> pick it up from the shelf in the email.</li><li><b>Collected:</b> done.</li></ul>`],
+    ["How will I know my part is ready?",`<p>You get an email from the lab account with the shelf to collect from, and My jobs shows <b>Ready to collect</b>.</p>`],
+    ["How long will it take?",`<p>The cost estimator shows how long the machine runs. The wait before it starts depends on the queue, so ask at the desk if you have a deadline.</p>`],
+   ]],
+   ["safety","Safety and rules",[
+    ["Can I bring my own filament or material?",`<p>Only after staff check it. Unknown spools can jam or damage the printers.</p>`],
+    ["What are the basic safety rules?",`<p>Every machine page lists its own rules, what's never allowed, and when to stop. In general: wear closed shoes, tie back long hair, keep hands out of moving machines, and don't leave a running job unattended unless staff say so.</p>`],
+    ["Something went wrong mid-job. What do I do?",`<p>Stop or pause the machine if it's safe to, don't reach in, and tell the staff straight away. A failed print is fine. An injury isn't.</p>`],
+   ]],
+  ];
+  $("#faq").innerHTML=`
+   <div class="shead"><span class="tag">Questions people ask</span><h2>FAQ</h2><p>How Comet Center works, what it costs, and which printer and material to use. Click a question to see the answer.</p></div>
+   <div class="fqtabs">${S.map(([id,t])=>`<button class="btn ghost sm" data-fq="${id}">${esc(t)}</button>`).join("")}</div>
+   ${S.map(([id,t,qs])=>`<div class="fqsec" id="fq-${id}"><h3>${esc(t)}</h3>${qs.map(([q,a])=>`<details class="fq"><summary>${esc(q)}</summary><div class="fqa">${a}</div></details>`).join("")}</div>`).join("")}
+   <div class="fqmore"><b style="color:var(--tx)">Didn't find your answer?</b><br>Ask at the job desk (${esc(DESK)}), or write to <a class="linkbtn" href="mailto:makerlab.comet@coe.iith.ac.in">makerlab.comet@coe.iith.ac.in</a>.</div>`;
+  $("#faq").querySelectorAll("[data-fq]").forEach(b=>b.onclick=()=>$("#fq-"+b.dataset.fq).scrollIntoView({behavior:"smooth",block:"start"}));
+}
+
+/* ---- short forms: on a mouse, hovering one shows its full form in a small cloud ---- */
+const TERMS={
+  FDM:["Fused Deposition Modelling","Melts plastic filament and draws the part layer by layer."],
+  FGF:["Fused Granular Fabrication","Like FDM, but melts plastic pellets instead of filament."],
+  MSLA:["Masked Stereolithography","Hardens liquid resin with UV light shone through an LCD screen."],
+  SLA:["Stereolithography","Hardens liquid resin with light, layer by layer."],
+  CNC:["Computer Numerical Control","A machine tool moved by a program instead of by hand."],
+  EDM:["Electrical Discharge Machining","Cuts metal with tiny electric sparks from a thin wire."],
+  CAD:["Computer-Aided Design","Software you draw your part in, like Fusion or SolidWorks."],
+  CAM:["Computer-Aided Manufacturing","Software that turns your model into the machine's toolpaths."],
+  "G-code":["G-code","The list of moves a CNC machine or 3D printer follows."],
+  STL:["STL file (stereolithography)","The usual 3D model file: the part's surface as triangles."],
+  OBJ:["OBJ file","A 3D model file, like STL."],
+  DXF:["Drawing Exchange Format","A 2D outline file from CAD, for flat cutting."],
+  SOP:["Standard Operating Procedure","The machine's step-by-step instructions."],
+  PLA:["Polylactic acid","The easy, everyday printing plastic."],
+  PETG:["Polyethylene terephthalate glycol","Tougher than PLA, with a little flex."],
+  TPU:["Thermoplastic polyurethane","A rubbery, flexible plastic."],
+  PVA:["Polyvinyl alcohol","A support material that dissolves in water."],
+  ABS:["Acrylonitrile butadiene styrene","A tough, heat-resistant plastic (Lego is made of it)."],
+  ASA:["Acrylonitrile styrene acrylate","Like ABS, and it survives sunlight outdoors."],
+  PC:["Polycarbonate","A very strong, heat-resistant plastic."],
+  PA:["Polyamide","Nylon: strong and slightly flexible."],
+  HIPS:["High-impact polystyrene","A light, easy-to-sand plastic."],
+  PPGF:["Polypropylene + glass fibre","Stiff, glass-filled pellets."],
+  PPCF:["Polypropylene + carbon fibre","Stiff, light, carbon-filled pellets."],
+  PEI:["Polyetherimide","The print-bed surface parts stick to."],
+  MDF:["Medium-density fibreboard","Flat sheet board made from wood fibres."],
+  HDPE:["High-density polyethylene","A tough, slippery plastic sheet."],
+  POM:["Polyoxymethylene (Delrin)","A slippery engineering plastic for gears and bushes."],
+  IPA:["Isopropyl alcohol","Used to wash uncured resin off prints."],
+  UV:["Ultraviolet","The light that hardens resin."],
+  UPI:["Unified Payments Interface","Pay by scanning the QR with any UPI app."],
+  QR:["Quick Response code","The square barcode you scan to pay."],
+  HEPA:["High-efficiency particulate air","A filter that traps fine particles."],
+  TIP:["Technology Incubation Park","Also called Technology Innovation Park. The IITH building Comet Center is in."],
+};
+const TERM_RE=new RegExp("(^|[^\\w-])("+Object.keys(TERMS).sort((a,b)=>b.length-a.length).map(k=>k.replace(/-/g,"\\-")).join("|")+")(?![\\w])","g");
+const HOVER=matchMedia("(hover:hover) and (pointer:fine)");
+// Underline only the first use of each short form on a page, so it doesn't get cluttered.
+function markTerms(scope){
+  const seen=new Set([...scope.querySelectorAll(".term")].map(e=>e.dataset.t)),nodes=[];
+  const w=document.createTreeWalker(scope,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+    const p=n.parentElement;
+    if(!p||!/[A-Z]/.test(n.nodeValue)||p.closest("script,style,textarea,input,select,option,button,canvas,svg,h1,.term,.ttrack,.mono,.pill,.tag,.hide,[hidden]"))return NodeFilter.FILTER_REJECT;
+    return NodeFilter.FILTER_ACCEPT}});
+  while(w.nextNode())nodes.push(w.currentNode);
+  for(let node of nodes){
+    TERM_RE.lastIndex=0;let m;
+    while((m=TERM_RE.exec(node.nodeValue))){
+      const t=m[2];if(seen.has(t))continue;seen.add(t);
+      const mid=node.splitText(m.index+m[1].length),rest=mid.splitText(t.length),sp=document.createElement("span");
+      sp.className="term";sp.dataset.t=t;sp.textContent=t;mid.replaceWith(sp);node=rest;TERM_RE.lastIndex=0;
+    }
+  }
+}
+function markAllTerms(){
+  if(!HOVER.matches)return;
+  document.querySelectorAll("main>[id^=v-]:not(.hide):not(#v-admin),footer").forEach(markTerms);
+}
+let termQ=0;
+const termObs=new MutationObserver(()=>{if(!termQ)termQ=requestAnimationFrame(()=>{termQ=0;markAllTerms()})});
+["main","footer"].forEach(s=>termObs.observe($(s),{childList:true,subtree:true,characterData:true}));
+(function(){
+  const tip=$("#termTip");let on=null;
+  const hide=()=>{on=null;tip.classList.remove("on")};
+  document.addEventListener("mouseover",e=>{
+    const t=HOVER.matches&&e.target.closest&&e.target.closest(".term");
+    if(!t){if(on)hide();return}if(t===on)return;on=t;
+    const [full,hint]=TERMS[t.dataset.t]||[];if(!full){hide();return}
+    tip.innerHTML=`<b><span>${esc(t.dataset.t)}</span>${esc(full)}</b>${esc(hint)}`;
+    const r=t.getBoundingClientRect(),tw=tip.offsetWidth,th=tip.offsetHeight;
+    const left=Math.max(8,Math.min(innerWidth-tw-8,r.left+r.width/2-tw/2)),up=r.top>th+16;
+    tip.style.left=left+"px";tip.style.top=(up?r.top-th-10:r.bottom+10)+"px";
+    tip.style.setProperty("--ax",(r.left+r.width/2-left)+"px");
+    tip.className=(up?"up":"down")+" on";
+  });
+  addEventListener("scroll",hide,{passive:true});
+})();
+
+/* ============================================================
    BOOT
 ============================================================ */
 $("#goWiz").onclick=()=>{wStep=0;wAns=[];renderWiz();$("#wizSec").scrollIntoView({behavior:"smooth",block:"start"})};
@@ -2319,7 +2706,7 @@ $("#year").textContent=new Date().getFullYear();
 load();if(!S.progress)S.progress={};
 try{localStorage.removeItem("cometcenter:jobs:v1")}catch(e){} // jobs from the browser-only preview
 document.querySelectorAll("[data-desk]").forEach(el=>el.textContent=DESK);
-paintUser();renderTicker();renderWiz();
+paintUser();renderTicker();renderWiz();renderFooter();
 if(window.THREE){initHero();initThumbs();}
 else document.querySelectorAll("canvas").forEach(c=>c.style.display="none");
 // const h0=(location.hash||"").slice(1);if(views.includes(h0)&&h0!=="detail"&&h0!=="train")go(h0);

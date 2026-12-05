@@ -119,10 +119,20 @@ service cloud.firestore {
       allow write: if isLabAdmin()
         && request.resource.data.emails is list && request.resource.data.emails.size() <= 50;
     }
-    // Other settings (config/admins is handled above and excluded here).
+    // The Team page. Anyone can read it; only the lab account edits it, from the
+    // Team page. Deleting it puts the page back to config/team.js.
+    match /config/team {
+      allow read: if true;
+      allow write: if isLabAdmin()
+        && request.resource.data.keys().hasOnly(['head', 'members', 'updatedAt', 'updatedBy'])
+        && request.resource.data.members is list && request.resource.data.members.size() <= 40
+        && (request.resource.data.head == null || request.resource.data.head is map);
+      allow delete: if isLabAdmin();
+    }
+    // Other settings (config/admins and config/team are handled above and excluded here).
     match /config/{doc} {
       allow read: if doc != 'admins';
-      allow write: if doc != 'admins' && isAdmin();
+      allow write: if doc != 'admins' && doc != 'team' && isAdmin();
     }
 
     // Everything else is closed.

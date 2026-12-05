@@ -907,10 +907,10 @@ window.COMET_MACHINES = {
     },
 
     /* ---------------------------------------------------------------
-       W-01 · CNC milling machine
+       M-01 · CNC milling machine
        --------------------------------------------------------------- */
     mill: {
-      code: "W-01",
+      code: "M-01",
       name: "CNC milling machine",
       model: "BFW XTRON 544 · 3-axis vertical machining centre · Fanuc 0i-MF Plus",
       family: "machine",
@@ -951,7 +951,7 @@ window.COMET_MACHINES = {
       ],
 
       steps: [
-        "Simulate your toolpath in CAM, and dry-run it on the CNC simulator (W-02).",
+        "Simulate your toolpath in CAM, and dry-run it on the CNC simulator (M-02).",
         "Post the program with the Fanuc 0i-MF Plus post-processor only.",
         "Clean the table and T-slots. Check guards, door, coolant and air.",
         "Check every tool in the magazine is right, clean and tight.",
@@ -990,7 +990,7 @@ window.COMET_MACHINES = {
           "How a wrong zero crashes the machine",
         ] },
         { title: "From CAM file to first cut", length: "6 min", points: [
-          "Simulating first on W-02",
+          "Simulating first on M-02",
           "Single-block and feed override",
           "Chips, coolant and cleanup",
         ] },
@@ -1033,10 +1033,10 @@ window.COMET_MACHINES = {
     },
 
     /* ---------------------------------------------------------------
-       W-02 · CNC simulator
+       M-02 · CNC simulator
        --------------------------------------------------------------- */
     sim: {
-      code: "W-02",
+      code: "M-02",
       name: "CNC simulator",
       model: "Ace Micromatic CNC Simulator · Fanuc / Sinumerik",
       family: "machine",
@@ -1146,10 +1146,10 @@ window.COMET_MACHINES = {
     },
 
     /* ---------------------------------------------------------------
-       W-03 · Waterjet cutter
+       M-03 · Waterjet cutter
        --------------------------------------------------------------- */
     waterjet: {
-      code: "W-03",
+      code: "M-03",
       name: "Waterjet cutter",
       model: "OMAX ProtoMAX · abrasive waterjet, 30,000 psi",
       family: "cut",
@@ -1264,10 +1264,10 @@ window.COMET_MACHINES = {
     },
 
     /* ---------------------------------------------------------------
-       W-04 · CNC router
+       M-04 · CNC router
        --------------------------------------------------------------- */
     router: {
-      code: "W-04",
+      code: "M-04",
       name: "CNC router",
       model: "Enclosed gantry CNC router · dust extraction",
       family: "cut",
@@ -1380,10 +1380,10 @@ window.COMET_MACHINES = {
     },
 
     /* ---------------------------------------------------------------
-       W-05 · CNC lathe
+       M-05 · CNC lathe
        --------------------------------------------------------------- */
     lathe: {
-      code: "W-05",
+      code: "M-05",
       name: "CNC lathe",
       model: "BFW NEO 2050 · 2-axis horizontal CNC lathe",
       family: "machine",
@@ -1506,10 +1506,10 @@ window.COMET_MACHINES = {
     },
 
     /* ---------------------------------------------------------------
-       W-06 · Wire EDM
+       M-06 · Wire EDM
        --------------------------------------------------------------- */
     edm: {
-      code: "W-06",
+      code: "M-06",
       name: "Wire EDM",
       model: "Electronica SPRINTCUT · ELPULS 40",
       family: "machine",
@@ -1618,10 +1618,10 @@ window.COMET_MACHINES = {
     },
 
     /* ---------------------------------------------------------------
-       W-07 · Robot arm cell
+       M-07 · Robot arm cell
        --------------------------------------------------------------- */
     robot: {
-      code: "W-07",
+      code: "M-07",
       name: "Robot arm cell",
       model: "FANUC ER-4iA · R-30iB Mate Plus",
       family: "robot",
@@ -1733,10 +1733,10 @@ window.COMET_MACHINES = {
     },
 
     /* ---------------------------------------------------------------
-       W-08 · Laser welder
+       M-08 · Laser welder
        --------------------------------------------------------------- */
     weld: {
-      code: "W-08",
+      code: "M-08",
       name: "Laser welder",
       model: "Handheld fiber laser · 2 units, CW 1080 nm",
       family: "robot",

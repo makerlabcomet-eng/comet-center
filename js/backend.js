@@ -148,6 +148,10 @@ if (!CFG.apiKey && !EMU) {
   /* ---------- staff list ---------- */
   B.labAdmin = LAB_ADMIN;
   B.getAdmins = async () => { const s = await getDoc(doc(db, "config", "admins")); return s.exists() ? (s.data().emails || []) : [] };
+  /* ---------- team page ---------- */
+  // null until the lab account first edits the Team page; until then config/team.js is used.
+  B.getTeam = async () => { const s = await getDoc(doc(db, "config", "team")); return s.exists() ? s.data() : null };
+  B.saveTeam = ({ head, members }) => setDoc(doc(db, "config", "team"), { head: head || null, members, updatedAt: serverTimestamp(), updatedBy: auth.currentUser.email });
   B.setAdmins = emails => setDoc(doc(db, "config", "admins"), { emails, updatedAt: serverTimestamp(), updatedBy: auth.currentUser.email });
 
   B.ready = true;

@@ -8,6 +8,7 @@ Everything that changes over time is in this `config` folder. You can edit it on
 | [`firebase.js`](firebase.js) | The connection to the lab's Firebase project. Leave it alone unless the project changes. |
 | [`machines.js`](machines.js) | Every machine: name, specs, rules, safety steps, **SOP folder link**, **videos** |
 | [`pricing.js`](pricing.js) | Material prices per kg, multipliers by job length, consumable costs, machine sizes for the cost estimator |
+| [`team.js`](team.js) | The people on the Team page and the head of the lab in the footer. Once the lab account edits the Team page on the website, the website's version is used instead. |
 
 ## How to make a change
 
@@ -49,6 +50,10 @@ To add a video, copy a whole `{ youtube: ... },` line and paste it underneath, t
 **Mark a machine out of service.** In `machines.js`, change `status: "up",` to `status: "down",`. Use `"busy"` for In use.
 
 **Add an admin (TA).** You don't edit a file for this. Sign in to the website as `makerlab.comet@coe.iith.ac.in`, open **Admin**, scroll to **Staff access**, type the TA's Google account and click **Add staff**. Remove them the same way when they leave.
+
+**Edit the Team page.** Sign in to the website as `makerlab.comet@coe.iith.ac.in` and open **Team**. You'll see **+ Add a team member**, and **Edit**, **↑** (move up) and **Remove** on each card. Changes show for everyone straight away. Other staff accounts can't change it. To add a photo or 3D avatar, either paste an https:// image link in the form, or upload the image to the `assets/team` folder on GitHub and enter `assets/team/name.png`.
+
+**Change the lab's address, hours or map pin.** In `settings.js`, under `lab`. For an exact pin, put coordinates in `map`, like `"17.5889875,78.1218672"`.
 
 **Change a material price.** In `pricing.js`, under `materials`, change the `pricePerKg` number.
 

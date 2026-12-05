@@ -166,3 +166,16 @@ test("unknown collections are closed", async () => {
   await assertFails(setDoc(doc(student(), "secrets/x"), { a: 1 }));
   await assertFails(getDoc(doc(anon(), "secrets/x")));
 });
+
+test("team page: anyone reads it, only the lab account edits it", async () => {
+  await setDoc(doc(lab(), "config/admins"), { emails: ["ta.one@iith.ac.in"] });
+  const team = { head: { name: "Head" }, members: [{ name: "A" }], updatedAt: 1, updatedBy: LAB };
+  await assertSucceeds(setDoc(doc(lab(), "config/team"), team));
+  await assertSucceeds(getDoc(doc(anon(), "config/team")));
+  await assertFails(setDoc(doc(ta(), "config/team"), team));        // other staff can't
+  await assertFails(setDoc(doc(student(), "config/team"), team));
+  await assertFails(setDoc(doc(lab(), "config/team"), { ...team, extra: 1 }));
+  await assertFails(setDoc(doc(lab(), "config/team"), { ...team, members: "A" }));
+  await assertFails(deleteDoc(doc(ta(), "config/team")));
+  await assertSucceeds(deleteDoc(doc(lab(), "config/team")));
+});

@@ -53,6 +53,22 @@ window.COMET_SETTINGS = {
   },
 
   /* -------------------------------------------------------------------
+     WHERE AND WHEN
+     Shown in the footer of every page and on the FAQ page.
+       address: where the lab is, as people should read it
+       hours:   when the lab is open
+       map:     what Google Maps searches for to place the pin. Either
+                a place name, or exact coordinates like "17.5931,78.1236"
+                (in Google Maps, right-click the building and click the
+                numbers at the top to copy them).
+     ------------------------------------------------------------------- */
+  lab: {
+    address: "Comet Center, 2nd Floor, TIP Building, IIT Hyderabad, Kandi, Sangareddy, Telangana 502285",
+    hours: "Mon – Sat, 9 AM – 5 PM",
+    map: "Technology Innovation Park (TIP), IIT Hyderabad",
+  },
+
+  /* -------------------------------------------------------------------
      FILE UPLOADS
      When a student generates a job, their file is uploaded to the lab
      Google Drive through the "Upload test" Apps Script (see

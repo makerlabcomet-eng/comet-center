@@ -122,14 +122,14 @@ Port everything below. Behaviour should match the prototype.
 | P-05 | Garuda3D GF500 | Induction first |
 | P-06 | ELEGOO Saturn 4 Ultra 16K | Induction first |
 | P-07 | B9 Elite Micro | Induction first |
-| W-01 | CNC mill (BFW XTRON-433) | Induction first |
-| W-02 | CNC simulator | Self run |
-| W-03 | Waterjet (OMAX ProtoMAX) | Induction first |
-| W-04 | CNC router | Induction first |
-| W-05 | CNC lathe | Induction first |
-| W-06 | Wire EDM | Staff run only |
-| W-07 | FANUC robot arm cell | Induction first |
-| W-08 | Laser welder | Staff run only |
+| M-01 | CNC mill (BFW XTRON-433) | Induction first |
+| M-02 | CNC simulator | Self run |
+| M-03 | Waterjet (OMAX ProtoMAX) | Induction first |
+| M-04 | CNC router | Induction first |
+| M-05 | CNC lathe | Induction first |
+| M-06 | Wire EDM | Staff run only |
+| M-07 | FANUC robot arm cell | Induction first |
+| M-08 | Laser welder | Staff run only |
 
 Full content (specs, steps, rules, facts, lessons, quizzes) is in the prototype's `MACHINES` object. Move it to `src/data/machines.js` unchanged.
 
