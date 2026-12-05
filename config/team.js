@@ -40,7 +40,7 @@ window.COMET_TEAM = {
     {
       name: "Vaibhav Kesharwani",
       designation: "Comet Center Team",
-      email: "",
+      email: "vaibhav.kesharwani07march@gmail.com",
       linkedin: "https://in.linkedin.com/in/born-engineer73",
       instagram: "https://www.instagram.com/born_engineer73/",
       photo: "",
