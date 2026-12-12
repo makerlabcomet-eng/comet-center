@@ -179,3 +179,17 @@ test("team page: anyone reads it, only the lab account edits it", async () => {
   await assertFails(deleteDoc(doc(ta(), "config/team")));
   await assertSucceeds(deleteDoc(doc(lab(), "config/team")));
 });
+
+test("jobs: work can start unpaid, but a job can't be collected without a UPI transaction ID", async () => {
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), `jobs/${JID}`), job()));
+  const ref = doc(lab(), `jobs/${JID}`);
+  await assertSucceeds(updateDoc(ref, { status: "printing" }));              // started with no payment
+  await assertSucceeds(updateDoc(ref, { status: "ready", shelf: "B3", emailSent: false }));
+  await assertFails(updateDoc(ref, { status: "collected" }));               // no UTR: refused
+  await assertFails(updateDoc(ref, { status: "collected", txn: "12 34" })); // not a UTR
+  await assertSucceeds(updateDoc(ref, { status: "collected", txn: "412345678901", verifiedBy: LAB, verifiedAt: 3 }));
+  // paying early, then closing, also works
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), `jobs/${JID}`), job({ status: "ready" })));
+  await assertSucceeds(updateDoc(ref, { txn: "412345678901", verifiedBy: LAB, verifiedAt: 2 }));
+  await assertSucceeds(updateDoc(ref, { status: "collected" }));
+});

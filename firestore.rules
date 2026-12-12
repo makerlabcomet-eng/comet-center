@@ -78,7 +78,8 @@ service cloud.firestore {
         && (request.resource.data.img == '' || (str(request.resource.data.img, 200000) && request.resource.data.img.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')))
         && (request.resource.data.link == '' || (str(request.resource.data.link, 500) && request.resource.data.link.matches('https://[^ "<>]+')))
         && str(request.resource.data.note, 300);
-      // Only staff change a job: payment, status, shelf.
+      // Only staff change a job: payment, status, shelf. Work can start unpaid, but a
+      // job can only be closed as collected once its UPI transaction ID is recorded.
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['status', 'txn', 'verifiedBy', 'verifiedAt', 'shelf', 'log', 'emailSent'])
@@ -86,7 +87,9 @@ service cloud.firestore {
         // runs as the lab account through Google's own APIs, outside these rules.
         && (!('emailSent' in request.resource.data) || request.resource.data.emailSent == false
             || ('emailSent' in resource.data && resource.data.emailSent == request.resource.data.emailSent))
-        && request.resource.data.status in ['awaiting', 'verified', 'printing', 'ready', 'collected', 'cancelled'];
+        && request.resource.data.status in ['awaiting', 'verified', 'printing', 'ready', 'collected', 'cancelled']
+        && (request.resource.data.status != 'collected'
+            || (request.resource.data.txn is string && request.resource.data.txn.matches('[A-Za-z0-9]{6,30}')));
       allow delete: if false;
     }
 

@@ -75,6 +75,7 @@ function sendEmail(job) {
   var j = job.data, u = j.user || {}, m = j.machine || {};
   var first = String(u.name || 'there').split(' ')[0];
   var shelf = j.shelf ? ' from <b>' + esc(j.shelf) + '</b>' : '';
+  var unpaid = !j.txn; // work can start unpaid; payment is due at pickup
   var subject = 'Your print is ready to collect · ' + j.id;
   var html =
     '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#1a1d24;max-width:560px">' +
@@ -83,13 +84,17 @@ function sendEmail(job) {
     '<table style="border-collapse:collapse;font-size:14px;margin:14px 0">' +
     row('Job', j.id) + row('Machine', (m.code || '') + ' · ' + (m.name || '')) + row('File', j.file) +
     (j.shelf ? row('Pickup shelf', j.shelf) : '') + row('Collect', COLLECT_HOURS + ', ' + LAB_NAME) +
+    (unpaid ? row('To pay at pickup', 'Rs ' + j.total) : '') +
     '</table>' +
+    (unpaid ? '<p><b>Not paid yet.</b> Pay Rs ' + esc(j.total) + ' by UPI when you collect (the QR is on your job sheet). Staff need your UPI transaction ID before they hand the part over.</p>' : '') +
     '<p>Bring your job sheet or tell staff your job ID. You can check the status any time under <a href="' + SITE_URL + '">My jobs</a>.</p>' +
     '<p>Thanks,<br>' + esc(LAB_NAME) + '</p>' +
     '<p style="font-size:12px;color:#6a7488">This email was sent automatically when your job was marked ready.</p></div>';
   var text = 'Hi ' + first + ',\n\nYour job ' + j.id + ' is ready. Collect it' + (j.shelf ? ' from ' + j.shelf : '') +
     ' at ' + LAB_NAME + ', between ' + COLLECT_HOURS + '.\n\nMachine: ' + (m.code || '') + ' ' + (m.name || '') +
-    '\nFile: ' + (j.file || '') + '\n\nCheck the status any time: ' + SITE_URL + '\n\nThanks,\n' + LAB_NAME;
+    '\nFile: ' + (j.file || '') +
+    (unpaid ? '\n\nNot paid yet: pay Rs ' + j.total + ' by UPI when you collect. Staff need your UPI transaction ID before they hand the part over.' : '') +
+    '\n\nCheck the status any time: ' + SITE_URL + '\n\nThanks,\n' + LAB_NAME;
   MailApp.sendEmail({ to: u.email, subject: subject, body: text, htmlBody: html, name: 'Comet Center Maker Lab', replyTo: REPLY_TO });
 }
 

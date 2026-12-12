@@ -575,7 +575,7 @@ textarea{width:100%;padding:11px 13px;background:var(--ink);border:1px solid var
    <!-- <button class="jstep" data-go="dash"><b>Get your pass</b><small>Tied to your institute email.</small></button> -->
    <button class="jstep" data-go="cost"><b>Price the job</b><small>Upload your STL or DXF for cost and time.</small></button>
    <button class="jstep" data-go="cost"><b>Generate your job</b><small>Download the job sheet with its payment QR.</small></button>
-   <button class="jstep" data-go="dash"><b>Pay and hand over</b><small>Bring the sheet to the desk, <span data-desk>9–10 AM</span>.</small></button>
+   <button class="jstep" data-go="dash"><b>Hand over, pay by pickup</b><small>Bring the sheet to the desk, <span data-desk>9–10 AM</span>. Pay then or when you collect.</small></button>
   </div>
  </section>
 
@@ -703,7 +703,7 @@ textarea{width:100%;padding:11px 13px;background:var(--ink);border:1px solid var
 
 <div class="modal" id="jobModal" role="dialog" aria-modal="true" aria-labelledby="jmTitle"><div class="mbox">
  <h3 id="jmTitle">Generate your job</h3>
- <p>We'll create a job sheet (PDF) with your estimate and a payment QR. Bring it to the Comet Center desk (<span data-desk>9–10 AM</span>). Staff confirm the price, you pay in front of them, and your job joins the queue.</p>
+ <p>We'll create a job sheet (PDF) with your estimate and a payment QR. Bring it to the Comet Center desk (<span data-desk>9–10 AM</span>). Staff confirm the price and your job joins the queue. Pay by UPI then, or when you collect your part.</p>
  <div id="jmSum" class="note" style="margin-bottom:16px"></div>
  <form id="jmForm" novalidate>
   <p class="upnote" id="jmUpNote" hidden style="margin:-4px 0 14px">Your file is uploaded with the job, so staff get it directly. A Google Drive link is only needed for files over the upload limit.</p>
@@ -905,8 +905,15 @@ const isLabAdmin=()=>isAdmin()&&window.Backend&&S.user.email===Backend.labAdmin;
 /* ============================================================
    JOBS  (stored in Firestore, kept live in these lists)
 ============================================================ */
-const JOB_ST={awaiting:"Awaiting payment",verified:"Paid · verified",printing:"In progress",ready:"Ready to collect",collected:"Collected",cancelled:"Cancelled"};
-const JOB_FLOW=["awaiting","verified","printing","ready","collected"];
+const JOB_ST={awaiting:"Not started",verified:"Paid · verified",printing:"In progress",ready:"Ready to collect",collected:"Collected",cancelled:"Cancelled"};
+// Payment isn't a step any more: work can start unpaid, and the UPI transaction ID (UTR)
+// is required only to close a job as Collected. "verified" is kept for jobs from before.
+// const JOB_FLOW=["awaiting","verified","printing","ready","collected"];
+const JOB_FLOW=["awaiting","printing","ready","collected"];
+const nextStatus=s=>s==="verified"?"printing":JOB_FLOW[JOB_FLOW.indexOf(s)+1];
+const isPaid=j=>!!j.txn;
+const UTR_RE=/^[A-Za-z0-9]{6,30}$/;
+const payPill=j=>j.status==="cancelled"?"":isPaid(j)?`<span class="pill st-ready">Paid</span>`:`<span class="pill st-awaiting">Unpaid</span>`;
 const JOBS={
   mine:[],all:[],loadedMine:false,loadedAll:false,
   // Admin: all = every open job + the newest recentN jobs. counts = server totals.
@@ -2076,9 +2083,9 @@ function jobPDF(j){
   const qr=qrDataURL(upiLink(j));d.addImage(qr,"PNG",L+5,y+5,52,52);
   if(PAY.placeholder){d.setFillColor(255,255,255);d.setDrawColor(220,40,40);d.rect(L+3,y+26,56,10,"FD");
     d.setTextColor(220,40,40);d.setFont("helvetica","bold");d.setFontSize(10.5);d.text("SAMPLE QR · DO NOT PAY",L+31,y+32.6,{align:"center"})}
-  const px=L+64;let py=y+11;d.setTextColor(...ink);d.setFont("helvetica","bold");d.setFontSize(12);d.text("Pay at the Comet Center desk, "+DESK,px,py);py+=7;
+  const px=L+64;let py=y+11;d.setTextColor(...ink);d.setFont("helvetica","bold");d.setFontSize(12);d.text("Pay at the desk: now, or when you collect",px,py);py+=7;
   d.setFont("helvetica","normal");d.setFontSize(9.5);d.setTextColor(...dim);
-  ["1. Show this sheet to the staff member at the desk.","2. They confirm the job and the final price.","3. Scan the QR with any UPI app and pay "+rs(j.total)+" in front of them.","4. Staff record your transaction ID. Your job joins the queue.","Track it any time under My jobs on the website."].forEach(t=>{d.text(t,px,py);py+=5.5});
+  ["1. Show this sheet at the desk, "+DESK+". Staff confirm the price.","2. Your job joins the queue. Paying now is optional.","3. Pay "+rs(j.total)+" by UPI with this QR, now or at pickup.","4. Staff need your transaction ID before handing over.","Track it any time under My jobs on the website."].forEach(t=>{d.text(t,px,py);py+=5.5});
   d.setFont("courier","normal");d.setFontSize(8.5);d.text("UPI: "+PAY.upi,px,py+1.5);
   y+=70;
   d.setFont("helvetica","normal");d.setFontSize(8);d.setTextColor(...dim);
@@ -2278,10 +2285,10 @@ function renderDash(){
   $("#dash").innerHTML=`
    <div class="shead"><span class="tag">${esc(u.role==="student"?(u.roll||"").toUpperCase():u.email)} · ${u.role==="student"?"IITH":"External"}</span>
    <h2>${esc(u.name.split(" ")[0])}'s jobs</h2>
-   <p>${!JOBS.loadedMine?"Loading your jobs…":mine.length?`You have ${mine.length} job${mine.length>1?"s":""}. Bring a job sheet to the desk (${esc(DESK)}) to pay and hand it over.`:"No jobs yet. Price your part in the cost estimator, then press Generate your job."}</p></div>
+   <p>${!JOBS.loadedMine?"Loading your jobs…":mine.length?`You have ${mine.length} job${mine.length>1?"s":""}. Bring a job sheet to the desk (${esc(DESK)}) to hand it over. You can pay then, or when you collect your part.`:"No jobs yet. Price your part in the cost estimator, then press Generate your job."}</p></div>
    <h4 class="tag">Jobs</h4>
    <div class="blist" style="margin-bottom:36px">${mine.length?mine.map(j=>`<div class="brow">
-     <span class="mono" style="color:var(--tx)">${esc(j.id)}</span>${pill(j.status)}
+     <span class="mono" style="color:var(--tx)">${esc(j.id)}</span>${pill(j.status)}${payPill(j)}
      <b style="flex:1;min-width:160px">${esc(j.machine.code)} · ${esc(j.machine.name)}<small style="display:block;font-weight:400;color:var(--faint);font-size:12.5px">${esc(j.file)} · ${fmtR(j.total)} · ${fmtDT(j.created)}${j.status==="ready"&&j.shelf?` · collect from ${esc(j.shelf)}`:""}</small>
      ${UPL||j.upload?`<small style="display:block;font-size:12.5px;color:var(--faint);margin-top:2px">${fileStatusHTML(j)}</small>`:""}</b>
      <button class="linkbtn" data-pdf="${esc(j.id)}">Download job sheet</button></div>`).join("")
@@ -2323,8 +2330,9 @@ function adminRefresh(){
 function renderAdmin(){
   if(!isAdmin()){go("home");return}
   const all=JOBS.all,cnt={all:all.length};all.forEach(j=>cnt[j.status]=(cnt[j.status]||0)+1);
+  const unpaid=j=>!isPaid(j)&&j.status!=="cancelled";cnt.unpaid=all.filter(unpaid).length;
   const q=AD.q.toLowerCase();
-  const list=all.filter(j=>(AD.f==="all"||j.status===AD.f)&&(!q||[j.id,j.user.name,j.user.roll,j.user.email,j.machine.code,j.machine.name].join(" ").toLowerCase().includes(q)));
+  const list=all.filter(j=>(AD.f==="all"||j.status===AD.f||AD.f==="unpaid"&&unpaid(j))&&(!q||[j.id,j.user.name,j.user.roll,j.user.email,j.machine.code,j.machine.name].join(" ").toLowerCase().includes(q)));
   // Open jobs are always all loaded; finished ones build up, so All jobs and Collected end with "Load older jobs".
   const shown=cnt[AD.f]||0,total=JOBS.counts&&(AD.f==="all"||AD.f==="collected")?Math.max(JOBS.counts[AD.f],shown):shown;
   if(JOBS.counts){cnt.all=Math.max(cnt.all,JOBS.counts.all);cnt.collected=Math.max(cnt.collected||0,JOBS.counts.collected)}
@@ -2333,13 +2341,13 @@ function renderAdmin(){
   const more=JOBS.loadedAll&&(total>shown||maybeMore)?`<div class="atools" style="justify-content:center;margin:12px 0 6px"><button class="btn ghost sm" id="aMore" ${JOBS.moreBusy?"disabled":""}>${JOBS.moreBusy?"Loading…":`Load older jobs`}</button><small style="color:var(--faint)">Showing ${shown}${JOBS.counts?` of ${total}`:""}${q?". Search only covers the jobs loaded so far":""}</small></div>`:"";
   $("#admin").innerHTML=`
    <div class="shead"><span class="tag">Admin · ${esc(S.user.email)}</span><h2>Job desk</h2>
-   <p>Every generated job lands here. At the job desk (${esc(DESK)}), find the student's job ID, take the payment, enter the transaction ID and mark it verified. The next TA plans the print from the verified list.</p></div>
-   <div class="kpis">${[["awaiting"],["verified"],["printing"],["ready"],["collected"],["all","All jobs"]].map(([s,l])=>`<button class="kpi ${AD.f===s?"on":""}" data-f="${s}"><span>${l||JOB_ST[s]}</span><b>${cnt[s]||0}</b></button>`).join("")}</div>
+   <p>Every generated job lands here. Work can start before payment: record the UPI transaction ID (UTR) whenever the student pays, and at the latest when they collect, since a job can't be closed without it. The next TA plans the work from the Not started list.</p></div>
+   <div class="kpis">${[["awaiting"],...(cnt.verified?[["verified"]]:[]),["printing"],["ready"],["unpaid","Unpaid"],["collected"],["all","All jobs"]].map(([s,l])=>`<button class="kpi ${AD.f===s?"on":""}" data-f="${s}"><span>${l||JOB_ST[s]}</span><b>${cnt[s]||0}</b></button>`).join("")}</div>
    <div class="atools"><input id="aQ" placeholder="Search job ID, name, roll number, email or machine" value="${esc(AD.q)}"><button class="btn ghost sm" id="aCsv">Download as Excel (CSV)</button></div>
    <div class="panel" style="padding:8px 8px 4px"><div class="tscroll"><table class="tbl jtbl">
     <thead><tr><th>Job</th><th>Requested by</th><th>Machine</th><th class="r">Amount</th><th>Status</th><th>Created</th></tr></thead>
     <tbody>${list.length?list.map(j=>`
-     <tr class="jrow ${AD.open===j.id?"open":""}" data-id="${esc(j.id)}"><td class="mono">${esc(j.id)}</td><td>${esc(j.user.name)}<small>${esc(j.user.roll||j.user.email)}</small></td><td>${esc(j.machine.code)}<small>${esc(j.machine.name)}</small></td><td class="r mono">${fmtR(j.total)}</td><td>${pill(j.status)}</td><td><small style="color:var(--dim)">${fmtDT(j.created)}</small></td></tr>
+     <tr class="jrow ${AD.open===j.id?"open":""}" data-id="${esc(j.id)}"><td class="mono">${esc(j.id)}</td><td>${esc(j.user.name)}<small>${esc(j.user.roll||j.user.email)}</small></td><td>${esc(j.machine.code)}<small>${esc(j.machine.name)}</small></td><td class="r mono">${fmtR(j.total)}${j.status!=="cancelled"&&!isPaid(j)?`<small style="color:var(--hazt)">Unpaid</small>`:""}</td><td>${pill(j.status)}</td><td><small style="color:var(--dim)">${fmtDT(j.created)}</small></td></tr>
      ${AD.open===j.id?`<tr class="jdet"><td colspan="6">${jobDetailHTML(j)}</td></tr>`:""}`).join("")
      :`<tr><td colspan="6"><div class="empty" style="border:0">${JOBS.loadedAll?`No jobs ${AD.f==="all"?"yet":"with this status"}${q?" match the search":""}.`:"Loading jobs…"}</div></td></tr>`}</tbody></table></div>${more}</div>
    <p style="font-size:12.5px;color:var(--faint);margin-top:12px">Updates live: new jobs and status changes from other staff appear here by themselves.</p>
@@ -2368,7 +2376,7 @@ function renderAdmin(){
     else{b.dataset.armed="1";b.textContent="Tap again to confirm";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Remove access"}},3000)}});
 }
 function jobDetailHTML(j){
-  const i=JOB_FLOW.indexOf(j.status),next=JOB_FLOW[i+1];
+  const next=nextStatus(j.status),open=!["collected","cancelled"].includes(j.status),needUtr=next==="collected"&&!isPaid(j);
   return `<div class="jgrid">
    <div class="stack" style="gap:14px">
     <div class="panel"><h4>Requested by</h4>
@@ -2389,15 +2397,19 @@ function jobDetailHTML(j){
    </div>
    <div class="stack" style="gap:14px">
     ${j.img?`<img src="${esc(j.img)}" alt="Preview of the part" style="border-radius:10px;border:1px solid var(--line);width:100%">`:""}
-    <div class="panel"><h4>Payment · ${fmtR(j.total)}</h4>
-     ${j.status==="awaiting"?`
-      <label for="dTxn">UPI transaction ID</label><input id="dTxn" placeholder="12-digit UTR, e.g. 412345678901" style="margin-block:6px 10px">
+    <div class="panel"><h4>Payment · ${fmtR(j.total)} ${payPill(j)}</h4>
+     ${isPaid(j)?`<div class="spec"><span>Transaction ID</span><b>${esc(j.txn)}</b></div>${j.verifiedBy?`<div class="spec"><span>Recorded by</span><b>${esc(j.verifiedBy)} · ${fmtDT(j.verifiedAt)}</b></div>`:""}`
+     :open&&!needUtr?`
+      <label for="dTxn">UPI transaction ID (UTR) · optional now</label><input id="dTxn" placeholder="12-digit UTR, e.g. 412345678901" style="margin-block:6px 10px">
       <div class="formerr" id="dErr"></div>
-      <button class="btn" id="dPay" style="width:100%;justify-content:center">Mark paid and verified</button>`
-     :`<div class="spec"><span>Transaction ID</span><b>${esc(j.txn||"-")}</b></div>${j.verifiedBy?`<div class="spec"><span>Verified by</span><b>${esc(j.verifiedBy)} · ${fmtDT(j.verifiedAt)}</b></div>`:""}`}</div>
+      <button class="btn ghost" id="dPay" style="width:100%;justify-content:center">Record payment</button>
+      <p style="font-size:12.5px;color:var(--faint);margin-top:8px">Work can start without payment. If the student hasn't paid yet, enter the UTR when they collect the part. The job can't be closed without it.</p>`
+     :needUtr?`<p style="font-size:13px;color:var(--dim)">Not paid yet. Enter the UTR below when the student collects the part.</p>`
+     :`<p style="font-size:13px;color:var(--dim)">Not paid.</p>`}</div>
     <div class="panel"><h4>Status ${pill(j.status)}</h4>
-     ${next&&j.status!=="awaiting"?`${next==="ready"?`<label for="dShelf">Pickup shelf</label><input id="dShelf" placeholder="e.g. Shelf B3" style="margin-block:6px 10px">`:""}
-       <button class="btn" id="dNext" data-next="${next}" style="width:100%;justify-content:center">Move to: ${JOB_ST[next]}</button>
+     ${next?`${next==="ready"?`<label for="dShelf">Pickup shelf</label><input id="dShelf" placeholder="e.g. Shelf B3" style="margin-block:6px 10px">`:""}
+       ${needUtr?`<label for="dUtr">UPI transaction ID (UTR) · required to close the job</label><input id="dUtr" placeholder="Check the student's UPI app before handing over" style="margin-block:6px 10px"><div class="formerr" id="dUtrErr"></div>`:""}
+       <button class="btn" id="dNext" data-next="${next}" style="width:100%;justify-content:center">${j.status==="awaiting"?"Start the job: In progress":needUtr?"Paid · hand over and close":"Move to: "+JOB_ST[next]}</button>
        ${next==="ready"?`<p style="font-size:12.5px;color:var(--faint);margin-top:8px">The student gets a "ready to collect" email from the lab account within a minute or two.</p>`:""}`:""}
      ${j.status==="ready"?`<div class="note" style="margin-top:12px">${j.emailSent?`<strong>Pickup email sent</strong> to ${esc(j.user.email)}${j.emailedAt?" · "+fmtDT(j.emailedAt):""}. <button class="linkbtn" id="dResend">Send it again</button>`:`<strong>Pickup email queued.</strong> It goes out within a minute or two. If it hasn't after 10 minutes, check the email script (docs/ready-email.md).`}</div>`:""}
      <div class="cta-row" style="margin-top:10px">
@@ -2413,13 +2425,19 @@ function bindJobDetail(id){
   const upd=(btn,patch,logText,msg)=>{btn.disabled=true;
     JOBS.update(id,patch,logText).then(()=>{toast(msg);if(document.activeElement)document.activeElement.blur();renderAdmin()},
       e=>{console.error(e);btn.disabled=false;toast("Couldn't save. "+backendMsg(e))})};
+  // Old flow: paying moved the job to "Paid · verified". Now it only records the UTR.
+  // upd(pay,{status:"verified",txn:t,verifiedBy:S.user.email,verifiedAt:Date.now()},`Paid and verified · txn ${t}`,id+" marked paid")
   const pay=$("#dPay");if(pay)pay.onclick=e=>{e.stopPropagation();const t=$("#dTxn").value.trim();
-    if(!/^[A-Za-z0-9]{6,30}$/.test(t)){$("#dErr").textContent="Enter the transaction ID from the student's UPI app (letters and numbers only).";$("#dTxn").focus();return}
-    upd(pay,{status:"verified",txn:t,verifiedBy:S.user.email,verifiedAt:Date.now()},`Paid and verified · txn ${t}`,id+" marked paid")};
-  const nx=$("#dNext");if(nx)nx.onclick=e=>{e.stopPropagation();const s=nx.dataset.next,patch={status:s};
+    if(!UTR_RE.test(t)){$("#dErr").textContent="Enter the transaction ID from the student's UPI app (letters and numbers only).";$("#dTxn").focus();return}
+    upd(pay,{txn:t,verifiedBy:S.user.email,verifiedAt:Date.now()},`Payment recorded · UTR ${t}`,id+" marked paid")};
+  const nx=$("#dNext");if(nx)nx.onclick=e=>{e.stopPropagation();const s=nx.dataset.next,patch={status:s};let note="";
     if(s==="ready"){const sh=$("#dShelf").value.trim();if(!sh){toast("Enter the pickup shelf first");$("#dShelf").focus();return}patch.shelf=sh}
     if(s==="ready")patch.emailSent=false; // queues the pickup email
-    upd(nx,patch,JOB_ST[s]+(patch.shelf?" · "+patch.shelf:""),id+" → "+JOB_ST[s])};
+    // A job can't be closed unpaid: the UTR is required here (firestore.rules checks it too)
+    if(s==="collected"&&!isPaid(j)){const t=$("#dUtr").value.trim();
+      if(!UTR_RE.test(t)){$("#dUtrErr").textContent="Enter the UPI transaction ID (UTR) before handing the part over. Letters and numbers only.";$("#dUtr").focus();return}
+      Object.assign(patch,{txn:t,verifiedBy:S.user.email,verifiedAt:Date.now()});note=" · paid, UTR "+t}
+    upd(nx,patch,JOB_ST[s]+(patch.shelf?" · "+patch.shelf:"")+note,id+" → "+JOB_ST[s])};
   const pdf=$("#dPdf");if(pdf)pdf.onclick=e=>{e.stopPropagation();jobPDF(j).save(j.id+".pdf")};
   // Clearing emailSent makes the email script send the pickup email again
   const rs=$("#dResend");if(rs)rs.onclick=e=>{e.stopPropagation();upd(rs,{emailSent:false},"Pickup email queued again","Pickup email will be sent again")};
@@ -2431,7 +2449,7 @@ function bindJobDetail(id){
 function downloadCSV(list){
   const cols=[["Job ID",j=>j.id],["Created",j=>new Date(j.created).toISOString()],["Status",j=>JOB_ST[j.status]],["Name",j=>j.user.name],["Roll / staff ID",j=>j.user.roll],["Email",j=>j.user.email],["Type",j=>j.user.role==="student"?"IITH":"External"],
     ["Machine",j=>j.machine.code+" "+j.machine.name],["File",j=>j.file],["File link",j=>j.link],["Uploaded file",j=>j.upload&&!j.fileDeletedAt?"https://drive.google.com/file/d/"+j.upload.fileId+"/view":""],["Settings",j=>j.settings.map(s=>s.join(": ")).join("; ")],["Job time (h)",j=>j.hours.toFixed(2)],["Material (g)",j=>Math.round(j.grams)],
-    ["Base cost (Rs)",j=>Math.round(j.base)],["Multiplier",j=>j.mult],["Amount (Rs)",j=>j.total],["Transaction ID",j=>j.txn],["Verified by",j=>j.verifiedBy||""],["Verified at",j=>j.verifiedAt?new Date(j.verifiedAt).toISOString():""],["Shelf",j=>j.shelf],["Notes",j=>j.note]];
+    ["Base cost (Rs)",j=>Math.round(j.base)],["Multiplier",j=>j.mult],["Amount (Rs)",j=>j.total],["Payment",j=>isPaid(j)?"Paid":"Unpaid"],["Transaction ID",j=>j.txn],["Payment recorded by",j=>j.verifiedBy||""],["Payment recorded at",j=>j.verifiedAt?new Date(j.verifiedAt).toISOString():""],["Shelf",j=>j.shelf],["Notes",j=>j.note]];
   // A leading = + - @ would make Excel run the cell as a formula, so prefix a quote mark
   const q=v=>{v=String(v??"");if(/^[=+\-@\t\r]/.test(v))v="'"+v;return /[",\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v};
   const csv="﻿"+[cols.map(c=>q(c[0])).join(","),...list.map(j=>cols.map(c=>q(c[1](j))).join(","))].join("\r\n");
@@ -2659,7 +2677,7 @@ function renderFaq(){
    ["start","Getting started",[
     ["Who can use Comet Center?",`<p>Everyone at IIT Hyderabad: students, staff and faculty, all at the same <b>IITH</b> rate. People from outside IITH can use it too, at the external rate.</p><p>Sign in with Google. Any @…iith.ac.in account is recognised as IITH automatically.</p>`],
     ["I've never made anything. Where do I start?",`<p>Open <b>Start here</b> and click <b>Find my machine</b>. Answer four questions about your part and it names the right machine. You don't need to know any machine names.</p><p>Then open that machine's page for its videos, SOP and safety rules, and use the <b>Cost estimator</b> to price the job.</p>`],
-    ["Where is the lab, and when is it open?",`<p>${esc(LAB.address)}.</p><p><b>Lab hours:</b> ${esc(LAB.hours)}. <b>Job desk:</b> ${esc(DESK)}, when you bring your job sheet and pay. The map at the bottom of every page shows the way.</p>`],
+    ["Where is the lab, and when is it open?",`<p>${esc(LAB.address)}.</p><p><b>Lab hours:</b> ${esc(LAB.hours)}. <b>Job desk:</b> ${esc(DESK)}, when you bring your job sheet. The map at the bottom of every page shows the way.</p>`],
     ["Do I need training before I use a machine?",`<p>It depends on the machine's coloured band:</p><ul><li><b>Self run:</b> read the SOP and watch the videos, then use it on your own.</li><li><b>Induction first:</b> a staff member shows you once, then it's yours.</li><li><b>Staff run only:</b> you prepare the file, staff run the machine for you.</li></ul>`],
    ]],
    ["choose","Choosing a machine and material",[
@@ -2687,12 +2705,12 @@ function renderFaq(){
     ["How is the price worked out?",`<p><b>Price = (material + consumables) × multiplier.</b> The material weight comes from your file. Consumables are things like cutters, abrasive sand and EDM wire. The multiplier depends on how long the job runs and who it's for:</p>
      <table class="tbl"><thead><tr><th>Job time</th><th style="text-align:center">IITH</th><th style="text-align:center">External</th></tr></thead><tbody>${PRICING.bands.map(b=>`<tr><td>${esc(b.label)}</td><td style="text-align:center">× ${b.student}</td><td style="text-align:center">× ${b.external}</td></tr>`).join("")}</tbody></table>`],
     ["Why does a longer job cost more?",`<p>A long job keeps the machine busy and away from everyone else, so the multiplier rises with job time. If a part is slow, try a bigger layer height or fewer copies in the cost estimator.</p>`],
-    ["Is the estimate the final price?",`<p>It's an estimate. Staff check your file at the desk and confirm the price before you pay.</p>`],
-    ["How do I pay?",`<p>Click <b>Generate your job</b> in the cost estimator. You get a job sheet (PDF) with a UPI QR code. Bring it to the job desk (${esc(DESK)}). Staff confirm the price, you pay by scanning the QR with any UPI app, and your job joins the queue.</p>`],
+    ["Is the estimate the final price?",`<p>It's an estimate. Staff check your file at the desk and confirm the price when you hand it over.</p>`],
+    ["How do I pay?",`<p>Click <b>Generate your job</b> in the cost estimator. You get a job sheet (PDF) with a UPI QR code. Bring it to the job desk (${esc(DESK)}). Staff confirm the price and your job joins the queue.</p><p>Pay by scanning the QR with any UPI app, either then or when you collect your part. Payment isn't needed to start the work, but staff need your UPI transaction ID before they hand the part over.</p>`],
     ["Can I cancel a job?",`<p>Yes. Ask the staff at the job desk and they'll cancel it. If you've already paid, talk to them about it there.</p>`],
    ]],
    ["after","After you submit",[
-    ["What happens after I generate my job?",`<p>Follow it on <b>My jobs</b>. It moves through:</p><ul><li><b>Awaiting payment:</b> bring the job sheet to the desk and pay.</li><li><b>Paid · verified:</b> you're in the queue.</li><li><b>In progress:</b> your part is being made.</li><li><b>Ready to collect:</b> pick it up from the shelf in the email.</li><li><b>Collected:</b> done.</li></ul>`],
+    ["What happens after I generate my job?",`<p>Follow it on <b>My jobs</b>. It moves through:</p><ul><li><b>Not started:</b> bring the job sheet to the desk. You're in the queue.</li><li><b>In progress:</b> your part is being made.</li><li><b>Ready to collect:</b> pick it up from the shelf in the email.</li><li><b>Collected:</b> done.</li></ul><p>Each job also shows <b>Paid</b> or <b>Unpaid</b>. Pay any time before you collect.</p>`],
     ["How will I know my part is ready?",`<p>You get an email from the lab account with the shelf to collect from, and My jobs shows <b>Ready to collect</b>.</p>`],
     ["How long will it take?",`<p>The cost estimator shows how long the machine runs. The wait before it starts depends on the queue, so ask at the desk if you have a deadline.</p>`],
    ]],
