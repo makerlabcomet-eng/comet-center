@@ -29,9 +29,9 @@ window.COMET_PRICING = {
      ------------------------------------------------------------------- */
   multipliers: [
     { upToHours: 6, label: "Up to 6 h", iith: 1, external: 3 },
-    { upToHours: 12, label: "6 – 12 h", iith: 1, external: 3.5 },
-    { upToHours: 24, label: "12 – 24 h", iith: 1, external: 4 },
-    { upToHours: null, label: "Over 24 h", iith: 1, external: 5 },
+    { upToHours: 12, label: "6 – 12 h", iith: 1.5, external: 3.5 },
+    { upToHours: 24, label: "12 – 24 h", iith: 2, external: 4 },
+    { upToHours: null, label: "Over 24 h", iith: 3, external: 5 },
   ],
 
   /* -------------------------------------------------------------------
