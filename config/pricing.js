@@ -28,10 +28,10 @@ window.COMET_PRICING = {
      iith / external: the multiplier for each kind of user.
      ------------------------------------------------------------------- */
   multipliers: [
-    { upToHours: 6, label: "Up to 6 h", iith: 2, external: 3 },
-    { upToHours: 12, label: "6 – 12 h", iith: 2.5, external: 3.5 },
-    { upToHours: 24, label: "12 – 24 h", iith: 3, external: 4 },
-    { upToHours: null, label: "Over 24 h", iith: 4, external: 5 },
+    { upToHours: 6, label: "Up to 6 h", iith: 1, external: 3 },
+    { upToHours: 12, label: "6 – 12 h", iith: 1, external: 3.5 },
+    { upToHours: 24, label: "12 – 24 h", iith: 1, external: 4 },
+    { upToHours: null, label: "Over 24 h", iith: 1, external: 5 },
   ],
 
   /* -------------------------------------------------------------------
