@@ -281,6 +281,13 @@ input[type=range]{padding:0;height:28px;accent-color:var(--hazt);background:tran
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--ink);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
 .seg button{padding:9px 6px;border-radius:7px;font-size:13px;color:var(--dim);font-weight:500}
 .seg button.on{background:var(--haz);color:#0A1120;font-weight:600}
+.gstchk{display:flex;gap:9px;align-items:flex-start;margin-top:10px;font-size:13.5px;color:var(--tx);cursor:pointer}
+.gstchk input{margin-top:3px;accent-color:var(--haz);width:16px;height:16px;flex:none}
+.gstchk small{display:block;color:var(--faint);font-size:12px;margin-top:2px}
+.field label.gstchk,#jobModal label.gstchk{font-family:var(--body);font-size:13.5px;letter-spacing:normal;text-transform:none;color:var(--tx);font-weight:500;margin-bottom:0}
+.gstchk small{font-family:var(--body);letter-spacing:normal;text-transform:none;font-weight:400}
+.stopbox{border:1px solid var(--line);border-left:3px solid var(--hazt);border-radius:10px;padding:12px 14px;margin-top:12px;font-size:13.5px;color:var(--dim)}
+.stopbox b{display:block;color:var(--tx);margin-bottom:3px}
 .drop{border:1.5px dashed var(--line2);border-radius:12px;padding:20px 16px;text-align:center;transition:.15s;cursor:pointer;background:var(--ink)}
 .drop:hover,.drop.over{border-color:var(--hazt);background:color-mix(in srgb,var(--haz) 5%,var(--ink))}
 .drop b{display:block;font-size:14.5px;margin-bottom:3px}
@@ -711,6 +718,7 @@ textarea{width:100%;padding:11px 13px;background:var(--ink);border:1px solid var
   <input id="jmLink" type="url" placeholder="https://drive.google.com/file/d/…">
   <label for="jmNote">Notes for staff (optional)</label>
   <input id="jmNote" maxlength="300" placeholder="Colour, deadline, which face is the top…">
+  <label class="gstchk" id="jmGstL"><input type="checkbox" id="jmGst"><span>I need a GST invoice<small>The price doubles and includes all taxes. External users always pay this rate.</small></span></label>
   <div class="formerr" id="jmErr"></div>
   <div class="cta-row"><button class="btn" type="submit">Generate job sheet</button><button class="btn ghost" type="button" id="jmCancel">Cancel</button></div>
  </form>
@@ -791,10 +799,17 @@ Object.entries(CM.machines).forEach(([k,m])=>{
     quiz:(m.quiz||[]).map(x=>({q:x.question,a:x.answers,c:x.correct-1,x:x.why}))};
   MEDIA[k]={sop:m.sop||"",videos:(m.videos||[]).map(v=>[v.youtube,v.title,v.channel])};
 });
+/* Pricing until Dec 2026: (material + consumables) × multiplier by job length.
 const PRICING={
   bands:CP.multipliers.map(b=>({upto:b.upToHours==null?Infinity:b.upToHours,label:b.label,student:b.iith,external:b.external})),
   mat:Object.fromEntries(Object.entries(CP.materials).map(([n,v])=>[n,{r:v.pricePerKg/1000,d:v.density}])),
   tooling:CP.consumables.cutterPerMinute,abrasive:CP.consumables.abrasivePerMinute,wire:CP.consumables.edmWirePerMetre,laser:CP.consumables.laserPerMinute||0};
+*/
+// Pricing from Dec 2026: internal rate per machine; external or GST invoice = gstX × internal.
+const PRICING={
+  bands:CP.printBands.map((b,i,a)=>({from:i?a[i-1].upToHours:0,upto:b.upToHours==null?Infinity:b.upToHours,label:b.label,rate:b.rate})),
+  mat:Object.fromEntries(Object.entries(CP.materials).map(([n,v])=>[n,{d:v.density}])),
+  perGram:CP.pricePerGram||{},rates:CP.rates||{},gstX:CP.gstMultiplier||2,extMin:CP.externalMinimum||0};
 const EST={};
 Object.entries(CP.estimator).forEach(([k,c])=>{
   const e={kind:c.kind,env:c.capacity,mats:c.materials};
@@ -1708,7 +1723,33 @@ const fmtH=h=>{const m=Math.round(h*60);if(m<60)return m+" min";const hh=Math.fl
 const fmtG=g=>g>=1000?(g/1000).toFixed(g>=10000?1:2)+" kg":Math.round(g)+" g";
 const r5=x=>Math.ceil(x/5)*5;
 const fitsBox=(dims,env)=>{const a=[...dims].sort((x,y)=>x-y),b=[...env].sort((x,y)=>x-y);return a.every((v,i)=>v<=b[i]+1e-6)};
-function band(h){return PRICING.bands.findIndex(b=>h<=b.upto)}
+// function band(h){return PRICING.bands.findIndex(b=>h<=b.upto)}
+// External users, and IITH users who ask for a GST invoice, pay gstX × the internal price.
+const extRate=()=>E.user==="external"||!!E.gst;
+function priceJob(R,k){
+  const rt=PRICING.rates[k],ext=extRate();R.lines=[];
+  if(!rt){ // 3D printers: price per gram, the weight spread evenly over the print time bands
+    const pg=PRICING.perGram[E.mat]||0,H=Math.max(R.hours,1e-9);
+    PRICING.bands.forEach(b=>{const ov=Math.max(0,Math.min(H,b.upto)-b.from);if(ov<=0)return;const g=R.grams*ov/H;
+      R.lines.push({l:`${b.label} of printing`,d:`${fmtG(g)} × ₹${pg}/g × ${b.rate}`,a:g*pg*b.rate})});
+    R.rule=`₹${pg} per gram of ${E.mat}, × ${PRICING.bands.map(b=>b.rate).join(" / ")} by print time`;
+  }else if(rt.type==="hourly"){
+    const run=R.hours*rt.perHour;
+    R.lines.push({l:"Machine time",d:`${fmtH(R.hours)} incl. setup × ${fmtR(rt.perHour)}/h · material included`,a:run});
+    if(run<rt.minimum)R.lines.push({l:"Minimum charge",d:`Every job is at least ${fmtR(rt.minimum)}`,a:rt.minimum-run});
+    R.rule=`${fmtR(rt.perHour)} per hour, minimum ${fmtR(rt.minimum)}`;
+  }else{
+    const n=Math.max(1,Math.ceil(R.hours/rt.sessionHours-1e-9));
+    R.lines.push({l:`${n} session${n>1?"s":""} of ${rt.sessionHours} h`,d:`${fmtH(R.hours)} incl. setup · ${fmtR(rt.perSession)} per started ${rt.sessionHours} h · material included`,a:n*rt.perSession});
+    R.rule=`${fmtR(rt.perSession)} per ${rt.sessionHours}-hour session (every started session counts)`;
+  }
+  R.staff=!!(rt&&rt.staffQuote);
+  R.base=Math.round(R.lines.reduce((a,l)=>a+l.a,0));R.mult=ext?PRICING.gstX:1;R.total=R.base*R.mult;R.gst=!!E.gst;
+  R.who=E.user==="external"?"External":E.gst?"IITH · GST invoice":"IITH internal";
+  R.blocked=ext&&rt&&rt.externalMinimum&&Math.round(R.total)<PRICING.extMin
+    ?`External and GST-invoice jobs on this machine must be at least ${fmtR(PRICING.extMin)}. This one comes to ${fmtR(R.total)}, so the lab can't take it. Talk to the staff if you can combine it with other work.`:"";
+}
+function band(h){return 0}
 function estimate(){
   const k=E.k,cfg=EST[k],D=E.data,M=PRICING.mat[E.mat],s=E.units;
   if(!D)return {err:"Drop a file to get an estimate."};
@@ -1733,7 +1774,7 @@ function estimate(){
       else{hrs=(sec1*c+300)/3600}
       if(!R.fitMsg){R.fits=fitsBox(dims,cfg.env);R.fitMsg=R.fits?"Fits the build volume":"Bigger than the build volume"}
       R.hours=hrs;R.grams=g1*c;
-      R.lines.push({l:`${E.mat} filament`,d:`${fmtG(R.grams)} × ${fmtR(M.r*1000)}/kg`,a:R.grams*M.r});
+      // old pricing: R.lines.push({l:`${E.mat} filament`,d:`${fmtG(R.grams)} × ${fmtR(M.r*1000)}/kg`,a:R.grams*M.r});
       R.extra=`${Math.round(E.infill*100)}% infill · ${E.lh} mm layers · ${Math.round(layers)} layers`;
       R.notes.push("Time is from extruded volume at a typical flow rate for this machine. Your slicer gives the exact figure.");
     }
@@ -1742,7 +1783,7 @@ function estimate(){
       const layers=(dims[2]+5)/E.lh,perPlate=Math.max(1,Math.floor(cfg.env[0]*cfg.env[1]*.7/((dims[0]+6)*(dims[1]+6))));
       const runs=Math.ceil(c/perPlate);R.hours=(layers*cfg.spl*runs+900)/3600;R.grams=g1*c;
       R.fits=fitsBox(dims,cfg.env);R.fitMsg=R.fits?"Fits the build plate":"Bigger than the build volume";
-      R.lines.push({l:E.mat,d:`${fmtG(R.grams)} incl. supports × ${fmtR(M.r*1000)}/kg`,a:R.grams*M.r});
+      // old pricing: R.lines.push({l:E.mat,d:`${fmtG(R.grams)} incl. supports × ${fmtR(M.r*1000)}/kg`,a:R.grams*M.r});
       R.extra=`${E.lh*1000} µm layers · ${Math.round(layers)} layers${E.hollow?" · hollowed, 2 mm wall":""}`;
       R.notes.push(`Only height costs time on resin. Up to ${perPlate} copies fit on one plate in the same time.`);
       if(k==="b9")R.notes.push("Check your thinnest wall against the resin: Onyx and Transparent 20 µm, HD Clear 30 µm, HD Slate 40 µm, Robust ABS/PC 80 µm.");
@@ -1752,8 +1793,8 @@ function estimate(){
       const rough=rem/1000/cfg.mrr[E.mat],fin=Ar/cfg.fin[E.mat],cut=rough+fin;
       const mins=30+cut*c+(c-1)*10;R.hours=mins/60;R.grams=sv/1000*M.d*c;R.stock=st;
       R.fits=fitsBox(st,cfg.env);R.fitMsg=R.fits?"Stock fits the travel":`Stock is bigger than the ${cfg.env.join(" × ")} mm travel`;
-      R.lines.push({l:`${E.mat} stock`,d:`${st.join(" × ")} mm block · ${fmtG(R.grams)} × ${fmtR(M.r*1000)}/kg`,a:R.grams*M.r});
-      R.lines.push({l:"Cutter wear",d:`${Math.round(cut*c)} cutting min × ${fmtR(PRICING.tooling)}/min`,a:cut*c*PRICING.tooling});
+      // old pricing: R.lines.push({l:`${E.mat} stock`,d:`${st.join(" × ")} mm block · ${fmtG(R.grams)} × ${fmtR(M.r*1000)}/kg`,a:R.grams*M.r});
+      // old pricing: R.lines.push({l:"Cutter wear",d:`${Math.round(cut*c)} cutting min × ${fmtR(PRICING.tooling)}/min`,a:cut*c*PRICING.tooling});
       R.extra=`${(rem/1000).toFixed(0)} cm³ removed per part · 30 min setup`;
       R.notes.push("Stock is the part's bounding box plus 3 mm a side, rounded up to 5 mm. Simulate on "+MACHINES.sim.code+" for an exact cycle time.");
     }
@@ -1763,8 +1804,8 @@ function estimate(){
       const cut=rem/1000/cfg.mrr[E.mat]+Ar/cfg.fin[E.mat],mins=25+cut*c+(c-1)*5;
       R.hours=mins/60;R.grams=sv/1000*M.d*c;R.stock=[sd,sl];R.axis=ix;
       R.fits=sd<=cfg.env[0]&&sl<=cfg.env[1];R.fitMsg=R.fits?"Fits the chuck and turning length":`Bigger than Ø${cfg.env[0]} × ${cfg.env[1]} mm. Check with staff`;
-      R.lines.push({l:`${E.mat} bar`,d:`Ø${sd} × ${sl} mm · ${fmtG(R.grams)} × ${fmtR(M.r*1000)}/kg`,a:R.grams*M.r});
-      R.lines.push({l:"Insert wear",d:`${Math.round(cut*c)} cutting min × ${fmtR(PRICING.tooling)}/min`,a:cut*c*PRICING.tooling});
+      // old pricing: R.lines.push({l:`${E.mat} bar`,d:`Ø${sd} × ${sl} mm · ${fmtG(R.grams)} × ${fmtR(M.r*1000)}/kg`,a:R.grams*M.r});
+      // old pricing: R.lines.push({l:"Insert wear",d:`${Math.round(cut*c)} cutting min × ${fmtR(PRICING.tooling)}/min`,a:cut*c*PRICING.tooling});
       R.extra=`Turned about its longest axis · ${(rem/1000).toFixed(0)} cm³ removed per part`;
       R.notes.push(`Checked against Ø${cfg.env[0]} mm turning diameter and ${cfg.env[1]} mm from the chuck jaws to the tailstock. Bar through the spindle is limited to 51 mm. Supervision is required on the lathe.`);
     }
@@ -1776,36 +1817,38 @@ function estimate(){
       R.fitMsg=R.fits?"Fits the bed":t>cfg.env[2]?`Thicker than ${cfg.env[2]} mm`:`Sheet bigger than ${cfg.env[0]} × ${cfg.env[1]} mm`;
       if(k==="router"){const passes=Math.ceil(t/cfg.dpp[E.mat]),cut=len*passes/cfg.feed[E.mat]+D.contours*.2;
         R.hours=(15+cut*c)/60;
-        R.lines.push({l:`${E.mat} sheet`,d:`${sw} × ${sh} × ${t} mm · ${fmtG(sheetG)} × ${fmtR(M.r*1000)}/kg`,a:sheetG*M.r});
-        R.lines.push({l:"Cutter wear",d:`${Math.round(cut*c)} cutting min × ${fmtR(PRICING.tooling)}/min`,a:cut*c*PRICING.tooling});
+        // old pricing: R.lines.push({l:`${E.mat} sheet`,d:`${sw} × ${sh} × ${t} mm · ${fmtG(sheetG)} × ${fmtR(M.r*1000)}/kg`,a:sheetG*M.r});
+        // old pricing: R.lines.push({l:"Cutter wear",d:`${Math.round(cut*c)} cutting min × ${fmtR(PRICING.tooling)}/min`,a:cut*c*PRICING.tooling});
         R.extra=`${(len/1000).toFixed(2)} m of cut · ${passes} pass${passes>1?"es":""} at ${cfg.dpp[E.mat]} mm · ${D.contours} outlines`}
       else if(k==="laser"){const passes=Math.ceil(t/cfg.dpp[E.mat]),run=(len*passes/cfg.feed[E.mat]+D.contours*.05)*c;
         R.hours=(10+run)/60;
-        R.lines.push({l:`${E.mat} sheet`,d:`${sw} × ${sh} × ${t} mm · ${fmtG(sheetG)} × ${fmtR(M.r*1000)}/kg`,a:sheetG*M.r});
-        R.lines.push({l:"Laser time",d:`${Math.round(run)} min × ${fmtR(PRICING.laser)}/min`,a:run*PRICING.laser});
+        // old pricing: R.lines.push({l:`${E.mat} sheet`,d:`${sw} × ${sh} × ${t} mm · ${fmtG(sheetG)} × ${fmtR(M.r*1000)}/kg`,a:sheetG*M.r});
+        // old pricing: R.lines.push({l:"Laser time",d:`${Math.round(run)} min × ${fmtR(PRICING.laser)}/min`,a:run*PRICING.laser});
         R.extra=`${(len/1000).toFixed(2)} m of cut · ${passes} pass${passes>1?"es":""} at ${cfg.feed[E.mat]} mm/min · ${D.contours} outlines`;
         R.notes.push("This prices cutting only. Engraving time depends on the image, so staff confirm it at the desk. Clear acrylic can't be cut on this laser.")}
       else{const v=Math.min(2540,cfg.v6[E.mat]*Math.pow(6/t,1.15)),cut=len/v,pierce=D.contours*(4+t*1.2)/60,run=(cut+pierce)*c;
         R.hours=(10+run)/60;
-        R.lines.push({l:`${E.mat} sheet`,d:`${sw} × ${sh} × ${t} mm · ${fmtG(sheetG)} × ${fmtR(M.r*1000)}/kg`,a:sheetG*M.r});
-        R.lines.push({l:"Garnet abrasive",d:`${Math.round(run)} min of jet × ${fmtR(PRICING.abrasive)}/min`,a:run*PRICING.abrasive});
+        // old pricing: R.lines.push({l:`${E.mat} sheet`,d:`${sw} × ${sh} × ${t} mm · ${fmtG(sheetG)} × ${fmtR(M.r*1000)}/kg`,a:sheetG*M.r});
+        // old pricing: R.lines.push({l:"Garnet abrasive",d:`${Math.round(run)} min of jet × ${fmtR(PRICING.abrasive)}/min`,a:run*PRICING.abrasive});
         R.extra=`${(len/1000).toFixed(2)} m of cut at ${Math.round(v)} mm/min · ${D.contours} pierces`;
         if(E.mat==="Glass")R.notes.push("Annealed glass only. Tempered glass shatters on the waterjet.")}
     } else {
       const area=len*t,cut=area/cfg.rate[E.mat],thread=D.contours*3,run=(cut+thread)*c,wire=cut*c*8;
       R.hours=(30+run)/60;
       R.fits=fitsBox([sw,sh],cfg.env.slice(0,2))&&t<=cfg.env[2];R.fitMsg=R.fits?"Fits the table":t>200?"Job height over 200 mm":"Bigger than 300 × 400 mm travel";
-      R.lines.push({l:`${E.mat} blank`,d:`${sw} × ${sh} × ${t} mm · ${fmtG(sheetG)} × ${fmtR(M.r*1000)}/kg`,a:sheetG*M.r});
-      R.lines.push({l:"Brass wire 0.25 mm",d:`${Math.round(wire)} m × ${fmtR(PRICING.wire)}/m`,a:wire*PRICING.wire});
+      // old pricing: R.lines.push({l:`${E.mat} blank`,d:`${sw} × ${sh} × ${t} mm · ${fmtG(sheetG)} × ${fmtR(M.r*1000)}/kg`,a:sheetG*M.r});
+      // old pricing: R.lines.push({l:"Brass wire 0.25 mm",d:`${Math.round(wire)} m × ${fmtR(PRICING.wire)}/m`,a:wire*PRICING.wire});
       R.extra=`${Math.round(area).toLocaleString("en-IN")} mm² of cut face · ${D.contours} outlines, each needs a start hole if internal`;
       R.notes.push("Staff run the wire EDM. Submit this job at the front desk.");
     }
     R.grams=sheetG;
   }
-  const base=R.lines.reduce((a,l)=>a+l.a,0),bi=band(R.hours),mult=PRICING.bands[bi][E.user];
-  R.base=base;R.band=bi;R.mult=mult;R.total=base*mult;
+  // const base=R.lines.reduce((a,l)=>a+l.a,0),bi=band(R.hours),mult=PRICING.bands[bi][E.user];
+  // R.base=base;R.band=bi;R.mult=mult;R.total=base*mult;
+  priceJob(R,k);
   if(!E.sample&&D.unitHint&&E.units===1)R.notes.unshift(`This DXF says it's drawn in ${D.unitHint===25.4?"inches":"non-millimetre units"}. Switch units if the size looks wrong.`);
-  R.notes.push("All material rates are placeholders until Comet Center fixes its price list. Final price is confirmed at the desk.");
+  // R.notes.push("All material rates are placeholders until Comet Center fixes its price list. Final price is confirmed at the desk.");
+  if(!R.staff)R.notes.push("Material is included in the price. Final price is confirmed at the desk.");
   return R;
 }
 
@@ -1836,7 +1879,8 @@ function renderCostForm(){
     <div class="fileline"><span class="mono" id="eName">${esc(E.name)}</span>${E.sample?"":`<button class="linkbtn" id="eSample">Use the sample</button>`}</div>
    </div>
    <div class="field"><span class="flabel">Pricing for</span>
-    <div class="seg" id="eUser"><button data-v="student" class="${E.user==="student"?"on":""}">IITH</button><button data-v="external" class="${E.user==="external"?"on":""}">External</button></div></div>
+    <div class="seg" id="eUser"><button data-v="student" class="${E.user==="student"?"on":""}">IITH</button><button data-v="external" class="${E.user==="external"?"on":""}">External</button></div>
+    <label class="gstchk"><input type="checkbox" id="eGst" ${E.gst?"checked":""}><span>I need a GST invoice<small>Price is ×${PRICING.gstX}, including all taxes. External users always pay this rate.</small></span></label></div>
    <div class="row2">
     <div class="field"><label for="eMat">Material</label><select id="eMat">${cfg.mats.map(m=>`<option ${m===E.mat?"selected":""}>${m}</option>`).join("")}</select></div>
     <div class="field"><label for="eUnits">File units</label><select id="eUnits"><option value="1" ${E.units===1?"selected":""}>Millimetres</option><option value="10" ${E.units===10?"selected":""}>Centimetres</option><option value="25.4" ${E.units===25.4?"selected":""}>Inches</option></select></div>
@@ -1864,6 +1908,7 @@ function renderCostForm(){
   dr.ondrop=e=>{e.preventDefault();dr.classList.remove("over");if(e.dataTransfer.files[0])readFile(e.dataTransfer.files[0])};
   const smp=$("#eSample");if(smp)smp.onclick=()=>{loadSample();renderCostForm();updateEstimate()};
   $("#eUser").onclick=e=>{const b=e.target.closest("button");if(!b)return;E.user=b.dataset.v;E.userSet=true;$("#eUser").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));re()};
+  $("#eGst").onchange=e=>{E.gst=e.target.checked;re()};
   $("#eMat").onchange=e=>{E.mat=e.target.value;re()};
   $("#eUnits").onchange=e=>{E.units=+e.target.value;re()};
   const inf=$("#eInfill");if(inf)inf.oninput=e=>{E.infill=+e.target.value/100;$("#eInfV").textContent=e.target.value+"%";re()};
@@ -1893,6 +1938,56 @@ function readFile(f){
 function showEstError(msg){$("#estRes").innerHTML=`<div class="errbox"><b>Can't estimate this file</b>${esc(msg)}</div>`;const n=$("#eName");if(n)n.textContent=E.name}
 let lastTotal=0;
 function updateEstimate(){
+  const R=estimate(),out=$("#estRes");
+  buildEstScene(R);
+  if(R.err){out.innerHTML=`<div class="errbox"><b>${R.mismatch?"Wrong file type for this machine":"Nothing to estimate yet"}</b>${esc(R.err)}${R.mismatch?`<div style="margin-top:12px"><button class="btn sm" id="eUseSample">Use the sample instead</button></div>`:""}</div>`;
+    const b=$("#eUseSample");if(b)b.onclick=()=>{loadSample();renderCostForm();updateEstimate()};return}
+  const m=MACHINES[E.k],x2=R.mult>1,printer=!PRICING.rates[E.k];
+  const dims=R.dims.map(x=>x<10?x.toFixed(1):Math.round(x)).join(" × ");
+  const rateTxt=`${R.rule}${x2?` · ×${R.mult} for ${R.who==="External"?"external users":"a GST invoice"}, all taxes included`:""}`;
+  const stop=R.staff?`<div class="stopbox" id="eStaff"><b>Please see the staff for a quote</b>Machining time depends on the toolpaths, so it can't be worked out from your file. Bring your file to the job desk (${esc(DESK)}). Staff will set the time and price.<br>Rate: ${esc(rateTxt)}${PRICING.rates[E.k].externalMinimum?`. External and GST-invoice jobs: minimum order ${fmtR(PRICING.extMin)}.`:"."}</div>`
+    :R.blocked?`<div class="stopbox" id="eBlocked"><b>Below the minimum order</b>${esc(R.blocked)}</div>`:"";
+  out.innerHTML=`
+   <div class="total">
+    <div><span class="tag" style="margin-bottom:6px">${R.staff?"Quoted by staff":"Estimated price · "+(E.copies>1?E.copies+" copies":"1 part")}</span>
+     <div class="big" id="eTot">${R.staff?"See staff":fmtR(R.total)}</div>
+     <div class="why2">${R.staff?esc(R.rule):`${x2?`${fmtR(R.base)} internal price × ${R.mult} · `:""}${esc(R.who)}${x2?" · includes all taxes":""}`}</div></div>
+    <div class="cta-row">
+     ${R.staff||R.blocked?"":`<button class="btn" id="eJob">Generate your job</button>`}
+     ${""/* Booking switched off for now: <button class="btn ghost" data-go="book" data-arg="${A({k:E.k,h:Math.max(1,Math.ceil(R.hours))})}">Book ${Math.max(1,Math.ceil(R.hours))} h on ${m.code}</button> */}
+     ${R.staff?"":`<button class="btn ghost" id="eCopy">Copy quote</button>`}
+    </div>
+   </div>
+   ${stop}
+   <div class="tiles">
+    <div class="tile"><span>Job time</span><b>${R.staff?"Set by staff":fmtH(R.hours)}</b><small>${R.staff?"Depends on the toolpaths":esc(R.extra)}</small></div>
+    <div class="tile"><span>Material</span><b>${fmtG(R.grams)}</b><small>${E.mat}${R.stock?" · stock "+(R.stock.length===2?"Ø"+R.stock[0]+" × "+R.stock[1]:R.stock.join(" × "))+" mm":""}</small></div>
+    <div class="tile ${R.fits?"good":"bad"}"><span>Fit</span><b>${R.fits?"Fits":"Too big"}</b><small>${dims} mm · ${esc(R.fitMsg)}</small></div>
+   </div>
+   ${R.staff?"":`<div class="panel"><h4>How the price is built</h4><div class="tscroll"><table class="tbl">
+     <thead><tr><th>Item</th><th class="r">Amount</th></tr></thead><tbody>
+     ${R.lines.map(l=>`<tr><td>${l.l}<small>${l.d}</small></td><td class="r mono">${fmtR(l.a)}</td></tr>`).join("")}
+     ${x2?`<tr><td>Internal price<small>IITH rate, material included</small></td><td class="r mono">${fmtR(R.base)}</td></tr>
+     <tr><td>${R.who==="External"?"External rate":"GST invoice"}<small>× ${R.mult} the internal price, all taxes included</small></td><td class="r mono">× ${R.mult}</td></tr>`:""}
+     <tr><td><b>Estimated price</b></td><td class="r mono"><b>${fmtR(R.total)}</b></td></tr></tbody></table></div></div>`}
+   <div class="panel"><h4>${printer?"Rate by print time":"Rate on this machine"}</h4>
+    ${printer?`<div class="tscroll"><table class="tbl ladder">
+     <thead><tr><th>Print time</th><th style="text-align:center">Rate</th><th style="text-align:center">${esc(E.mat)} · IITH</th><th style="text-align:center">External / GST</th></tr></thead><tbody>
+     ${PRICING.bands.map(b=>{const used=R.hours>b.from;const pg=PRICING.perGram[E.mat]||0;return `<tr class="${used?"onrow":""}"><td>${b.label}</td><td class="cell">× ${b.rate}</td><td class="cell ${used&&!x2?"on":""}">₹${+(pg*b.rate).toFixed(2)}/g</td><td class="cell ${used&&x2?"on":""}">₹${+(pg*b.rate*PRICING.gstX).toFixed(2)}/g</td></tr>`}).join("")}
+     </tbody></table></div>
+     <p style="font-size:12.5px;color:var(--faint);margin-top:10px">The weight is spread evenly over the print time. Grams printed in the first 6 hours are charged ×1, the next 6 hours ×1.5, then ×2, then ×3. No minimum charge on 3D printing.</p>`
+    :`<p style="font-size:13.5px;color:var(--dim)">IITH internal: <b style="color:var(--tx)">${esc(R.rule)}</b>, material included.<br>External users and GST invoices: × ${PRICING.gstX}, all taxes included${PRICING.rates[E.k].externalMinimum?`, minimum order ${fmtR(PRICING.extMin)}`:""}.</p>`}</div>
+   <div class="panel"><h4>Good to know</h4><ul class="klist">${R.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>
+    ${printer?`<details class="rates" style="margin-top:14px"><summary>Price per gram on this printer</summary><div class="tscroll"><table class="tbl"><thead><tr><th>Material</th><th class="r">IITH ₹ per g</th></tr></thead><tbody>
+    ${EST[E.k].mats.map(n=>`<tr><td>${n}</td><td class="r mono">₹${PRICING.perGram[n]}</td></tr>`).join("")}</tbody></table></div></details>`:""}</div>`;
+  if(R.staff){lastTotal=0;return}
+  countUp($("#eTot"),lastTotal,R.total);lastTotal=R.total;
+  $("#eCopy").onclick=()=>{const txt=`Comet Center estimate · ${m.code} ${m.name}\nFile: ${E.name}\n${E.copies} × part, ${E.mat}\nTime: ${fmtH(R.hours)} · Material: ${fmtG(R.grams)}\n${R.lines.map(l=>`${l.l}: ${fmtR(l.a)}`).join("\n")}\n${x2?`Internal ${fmtR(R.base)} × ${R.mult} (${R.who}, all taxes included) = `:`${R.who}: `}${fmtR(R.total)}${R.blocked?"\nBelow the "+fmtR(PRICING.extMin)+" minimum order: the lab can't take this job.":""}\nEstimate only. Final price confirmed at the desk.`;
+    const done=()=>toast("Quote copied");
+    try{navigator.clipboard.writeText(txt).then(done,()=>fallbackCopy(txt))}catch(e){fallbackCopy(txt)}};
+  const jb=$("#eJob");if(jb)jb.onclick=startJob;
+}
+function updateEstimateOld_unused(){
   const R=estimate(),out=$("#estRes");
   buildEstScene(R);
   if(R.err){out.innerHTML=`<div class="errbox"><b>${R.mismatch?"Wrong file type for this machine":"Nothing to estimate yet"}</b>${esc(R.err)}${R.mismatch?`<div style="margin-top:12px"><button class="btn sm" id="eUseSample">Use the sample instead</button></div>`:""}</div>`;
@@ -1945,13 +2040,20 @@ function startJob(){
   const role=S.user.role==="external"?"external":"student";
   if(E.user!==role){E.user=role;E.userSet=true;renderCostForm();updateEstimate();toast(`Priced at the ${role==="student"?"IITH":"external"} rate for your account`)}
   const R=estimate();if(R.err){toast(R.err);return}
-  const m=MACHINES[E.k];
-  $("#jmSum").innerHTML=`<strong>${m.code} · ${esc(m.name)}</strong><br>${esc(E.name)} · ${E.copies} × ${esc(E.mat)}<br>About ${fmtH(R.hours)} · <strong>${fmtR(R.total)}</strong> estimated`;
+  if(R.staff){toast("Machining jobs are quoted by staff. Bring your file to the job desk.");return}
+  if(R.blocked){toast(R.blocked);return}
+  $("#jmGst").checked=!!E.gst;$("#jmGstL").hidden=E.user==="external";jmSummary();
   $("#jmErr").textContent="";$("#jmForm").hidden=false;$("#jmProg").hidden=true;$("#jmProg").dataset.job="";
   const up=!!(UPL&&E.file);$("#jmUpNote").hidden=!up;
   $("#jmLinkLbl").textContent=up?`Google Drive link (only if your file is over ${UPL.maxMB} MB once compressed)`:`Link to your file (Google Drive, shared with "anyone with the link")`;
   $("#jobModal").classList.add("on");if(!up)$("#jmLink").focus();
 }
+function jmSummary(){
+  const R=estimate(),m=MACHINES[E.k],btn=$("#jmForm button[type=submit]");
+  $("#jmSum").innerHTML=`<strong>${m.code} · ${esc(m.name)}</strong><br>${esc(E.name)} · ${E.copies} × ${esc(E.mat)}<br>About ${fmtH(R.hours)} · <strong>${fmtR(R.total)}</strong> estimated · ${esc(R.who)}${R.mult>1?", all taxes included":""}`;
+  $("#jmErr").textContent=R.blocked||"";btn.disabled=!!R.blocked;
+}
+$("#jmGst").onchange=e=>{E.gst=e.target.checked;renderCostForm();updateEstimate();jmSummary()};
 $("#jmCancel").onclick=()=>$("#jobModal").classList.remove("on");
 $("#jobModal").onclick=e=>{if(e.target.id==="jobModal")$("#jobModal").classList.remove("on")};
 $("#jmHide").onclick=()=>$("#jobModal").classList.remove("on");
@@ -1959,6 +2061,7 @@ $("#jmForm").onsubmit=async e=>{e.preventDefault();
   const link=$("#jmLink").value.trim(),err=$("#jmErr"),btn=$("#jmForm button[type=submit]");
   if(link&&!/^https:\/\/[^\s"<>]+$/.test(link)){err.textContent="Paste the full share link, starting with https://";$("#jmLink").focus();return}
   if(!window.jspdf||!window.qrcode){err.textContent="The PDF tools didn't load. Check your internet connection and reload the page.";return}
+  {const R0=estimate();if(R0.err||R0.staff||R0.blocked){err.textContent=R0.blocked||R0.err||"Machining jobs are quoted by staff at the desk.";return}}
   err.textContent="";btn.disabled=true;
   const done=()=>{btn.disabled=false;btn.textContent="Generate job sheet"};
   // Compress first, so a file over the limit is caught before the job is saved
@@ -1979,7 +2082,7 @@ $("#jmForm").onsubmit=async e=>{e.preventDefault();
 };
 // Everything staff need, frozen at the moment the job is generated.
 function snapshotJob(link,note){
-  const R=estimate(),m=MACHINES[E.k],cfg=EST[E.k],u=S.user,B=PRICING.bands[R.band];
+  const R=estimate(),m=MACHINES[E.k],cfg=EST[E.k],u=S.user;
   const set=[["Material",E.mat],["Copies",E.copies],["File units",{1:"mm",10:"cm",25.4:"inch"}[E.units]]];
   if(cfg.kind==="fdm")set.push(["Infill",Math.round(E.infill*100)+"%"],["Layer height",E.lh+" mm"],["Supports",{0:"None",0.1:"Some",0.25:"Lots"}[E.sup]]);
   if(cfg.kind==="resin")set.push(["Layer height",Math.round(E.lh*1000)+" µm"],["Hollow",E.hollow?"Yes, 2 mm wall":"Solid"]);
@@ -1991,7 +2094,7 @@ function snapshotJob(link,note){
     user:{name:String(u.name).slice(0,80),email:u.email,roll:String(u.roll||"").slice(0,30),role:u.role},
     machine:{key:E.k,code:m.code,name:m.name,tier:m.tier},file:String(E.name).slice(0,200),link,note,settings:set,
     dims:R.dims.map(v=>Math.round(v*10)/10),fits:!!R.fits,fitMsg:R.fitMsg,hours:R.hours,grams:R.grams,extra:R.extra,
-    lines:R.lines.map(l=>({l:l.l,d:l.d,a:Math.round(l.a*100)/100})),base:R.base,mult:R.mult,band:B.label,total:Math.round(R.total),
+    lines:R.lines.map(l=>({l:l.l,d:l.d,a:Math.round(l.a*100)/100})),base:R.base,mult:R.mult,band:R.who,gst:!!R.gst,total:Math.round(R.total),
     img,txn:"",shelf:"",log:[{at:Date.now(),by:u.email,t:"Job generated"}]};
 }
 /* ---------- file upload to the lab Drive ----------
@@ -2074,8 +2177,17 @@ function jobPDF(j){
   y+=3;h("Price");
   j.lines.forEach(l=>{d.setFont("helvetica","normal");d.setFontSize(10);d.setTextColor(...ink);d.text(l.l,L,y);d.text(rs(l.a),Rr,y,{align:"right"});y+=4.4;
     d.setFontSize(8.5);d.setTextColor(...dim);d.text(d.splitTextToSize(l.d.replace(/₹/g,"Rs. "),120),L,y);y+=5});
-  d.setFontSize(10);d.setTextColor(...ink);d.text("Base cost",L,y);d.text(rs(j.base),Rr,y,{align:"right"});y+=5.6;
+  d.setFontSize(10);d.setTextColor(...ink);
+  if(typeof j.gst==="boolean"){ // pricing from Dec 2026
+    if(j.mult>1){d.text("Internal price (IITH rate, material included)",L,y);d.text(rs(j.base),Rr,y,{align:"right"});y+=5.6;
+      d.text(`${j.band==="External"?"External rate":"GST invoice requested"}: x ${j.mult}, all taxes included`,L,y);d.text("x "+j.mult,Rr,y,{align:"right"});y+=5.6}
+    else{d.text("IITH internal rate, material included",L,y);y+=5.6}
+    if(j.gst){d.setFont("helvetica","bold");d.text("GST invoice requested. The amount includes all taxes.",L,y);d.setFont("helvetica","normal");y+=5.6}
+    y-=1.6;
+  }else{
+  d.text("Base cost",L,y);d.text(rs(j.base),Rr,y,{align:"right"});y+=5.6;
   d.text(`${j.user.role==="student"?"IITH":"External"} rate, job ${j.band.toLowerCase()}`,L,y);d.text("x "+j.mult,Rr,y,{align:"right"});y+=4;
+  }
   d.setDrawColor(...ink);d.line(L,y,Rr,y);y+=7;d.setFont("helvetica","bold");d.setFontSize(15);d.text("Amount to pay",L,y);d.text(rs(j.total),Rr,y,{align:"right"});y+=10;
   // payment block
   if(y>215){d.addPage();y=20}
@@ -2089,7 +2201,7 @@ function jobPDF(j){
   d.setFont("courier","normal");d.setFontSize(8.5);d.text("UPI: "+PAY.upi,px,py+1.5);
   y+=70;
   d.setFont("helvetica","normal");d.setFontSize(8);d.setTextColor(...dim);
-  d.text(d.splitTextToSize("This is an estimate from the Comet Center cost estimator. Material rates are placeholders until the lab fixes its price list, and the final price is confirmed at the desk. Your file was read in your browser and never uploaded.",Rr-L),L,Math.min(y,285));
+  d.text(d.splitTextToSize("This is an estimate from the Comet Center cost estimator. The final price is confirmed at the desk. Your file was read in your browser and never uploaded.",Rr-L),L,Math.min(y,285));
   return d;
 }
 function fallbackCopy(txt){const ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast("Quote copied")}catch(e){toast("Select and copy the quote manually")}ta.remove()}
@@ -2289,7 +2401,7 @@ function renderDash(){
    <h4 class="tag">Jobs</h4>
    <div class="blist" style="margin-bottom:36px">${mine.length?mine.map(j=>`<div class="brow">
      <span class="mono" style="color:var(--tx)">${esc(j.id)}</span>${pill(j.status)}${payPill(j)}
-     <b style="flex:1;min-width:160px">${esc(j.machine.code)} · ${esc(j.machine.name)}<small style="display:block;font-weight:400;color:var(--faint);font-size:12.5px">${esc(j.file)} · ${fmtR(j.total)} · ${fmtDT(j.created)}${j.status==="ready"&&j.shelf?` · collect from ${esc(j.shelf)}`:""}</small>
+     <b style="flex:1;min-width:160px">${esc(j.machine.code)} · ${esc(j.machine.name)}<small style="display:block;font-weight:400;color:var(--faint);font-size:12.5px">${esc(j.file)} · ${fmtR(j.total)}${j.gst?" · GST invoice":""} · ${fmtDT(j.created)}${j.status==="ready"&&j.shelf?` · collect from ${esc(j.shelf)}`:""}</small>
      ${UPL||j.upload?`<small style="display:block;font-size:12.5px;color:var(--faint);margin-top:2px">${fileStatusHTML(j)}</small>`:""}</b>
      <button class="linkbtn" data-pdf="${esc(j.id)}">Download job sheet</button></div>`).join("")
      :`<div class="empty">${JOBS.loadedMine?`Your generated jobs appear here with their status.<br><button class="btn sm" data-go="cost" style="margin-top:14px">Open the cost estimator</button>`:"Loading…"}</div>`}</div>
@@ -2347,7 +2459,7 @@ function renderAdmin(){
    <div class="panel" style="padding:8px 8px 4px"><div class="tscroll"><table class="tbl jtbl">
     <thead><tr><th>Job</th><th>Requested by</th><th>Machine</th><th class="r">Amount</th><th>Status</th><th>Created</th></tr></thead>
     <tbody>${list.length?list.map(j=>`
-     <tr class="jrow ${AD.open===j.id?"open":""}" data-id="${esc(j.id)}"><td class="mono">${esc(j.id)}</td><td>${esc(j.user.name)}<small>${esc(j.user.roll||j.user.email)}</small></td><td>${esc(j.machine.code)}<small>${esc(j.machine.name)}</small></td><td class="r mono">${fmtR(j.total)}${j.status!=="cancelled"&&!isPaid(j)?`<small style="color:var(--hazt)">Unpaid</small>`:""}</td><td>${pill(j.status)}</td><td><small style="color:var(--dim)">${fmtDT(j.created)}</small></td></tr>
+     <tr class="jrow ${AD.open===j.id?"open":""}" data-id="${esc(j.id)}"><td class="mono">${esc(j.id)}</td><td>${esc(j.user.name)}<small>${esc(j.user.roll||j.user.email)}</small></td><td>${esc(j.machine.code)}<small>${esc(j.machine.name)}</small></td><td class="r mono">${fmtR(j.total)}${j.status!=="cancelled"&&!isPaid(j)?`<small style="color:var(--hazt)">Unpaid</small>`:""}${j.gst?`<small style="color:var(--sky)">GST invoice</small>`:""}</td><td>${pill(j.status)}</td><td><small style="color:var(--dim)">${fmtDT(j.created)}</small></td></tr>
      ${AD.open===j.id?`<tr class="jdet"><td colspan="6">${jobDetailHTML(j)}</td></tr>`:""}`).join("")
      :`<tr><td colspan="6"><div class="empty" style="border:0">${JOBS.loadedAll?`No jobs ${AD.f==="all"?"yet":"with this status"}${q?" match the search":""}.`:"Loading jobs…"}</div></td></tr>`}</tbody></table></div>${more}</div>
    <p style="font-size:12.5px;color:var(--faint);margin-top:12px">Updates live: new jobs and status changes from other staff appear here by themselves.</p>
@@ -2398,6 +2510,7 @@ function jobDetailHTML(j){
    <div class="stack" style="gap:14px">
     ${j.img?`<img src="${esc(j.img)}" alt="Preview of the part" style="border-radius:10px;border:1px solid var(--line);width:100%">`:""}
     <div class="panel"><h4>Payment · ${fmtR(j.total)} ${payPill(j)}</h4>
+     ${j.gst?`<p class="note" style="margin:0 0 12px"><b>GST invoice requested.</b> The amount includes all taxes. Raise the GST invoice for this job from the office.</p>`:""}
      ${isPaid(j)?`<div class="spec"><span>Transaction ID</span><b>${esc(j.txn)}</b></div>${j.verifiedBy?`<div class="spec"><span>Recorded by</span><b>${esc(j.verifiedBy)} · ${fmtDT(j.verifiedAt)}</b></div>`:""}`
      :open&&!needUtr?`
       <label for="dTxn">UPI transaction ID (UTR) · optional now</label><input id="dTxn" placeholder="12-digit UTR, e.g. 412345678901" style="margin-block:6px 10px">
@@ -2449,7 +2562,7 @@ function bindJobDetail(id){
 function downloadCSV(list){
   const cols=[["Job ID",j=>j.id],["Created",j=>new Date(j.created).toISOString()],["Status",j=>JOB_ST[j.status]],["Name",j=>j.user.name],["Roll / staff ID",j=>j.user.roll],["Email",j=>j.user.email],["Type",j=>j.user.role==="student"?"IITH":"External"],
     ["Machine",j=>j.machine.code+" "+j.machine.name],["File",j=>j.file],["File link",j=>j.link],["Uploaded file",j=>j.upload&&!j.fileDeletedAt?"https://drive.google.com/file/d/"+j.upload.fileId+"/view":""],["Settings",j=>j.settings.map(s=>s.join(": ")).join("; ")],["Job time (h)",j=>j.hours.toFixed(2)],["Material (g)",j=>Math.round(j.grams)],
-    ["Base cost (Rs)",j=>Math.round(j.base)],["Multiplier",j=>j.mult],["Amount (Rs)",j=>j.total],["Payment",j=>isPaid(j)?"Paid":"Unpaid"],["Transaction ID",j=>j.txn],["Payment recorded by",j=>j.verifiedBy||""],["Payment recorded at",j=>j.verifiedAt?new Date(j.verifiedAt).toISOString():""],["Shelf",j=>j.shelf],["Notes",j=>j.note]];
+    ["Base cost (Rs)",j=>Math.round(j.base)],["Multiplier",j=>j.mult],["Rate",j=>j.band||""],["GST invoice",j=>j.gst?"Yes":"No"],["Amount (Rs)",j=>j.total],["Payment",j=>isPaid(j)?"Paid":"Unpaid"],["Transaction ID",j=>j.txn],["Payment recorded by",j=>j.verifiedBy||""],["Payment recorded at",j=>j.verifiedAt?new Date(j.verifiedAt).toISOString():""],["Shelf",j=>j.shelf],["Notes",j=>j.note]];
   // A leading = + - @ would make Excel run the cell as a formula, so prefix a quote mark
   const q=v=>{v=String(v??"");if(/^[=+\-@\t\r]/.test(v))v="'"+v;return /[",\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v};
   const csv="﻿"+[cols.map(c=>q(c[0])).join(","),...list.map(j=>cols.map(c=>q(c[1](j))).join(","))].join("\r\n");
@@ -2702,9 +2815,20 @@ function renderFaq(){
     ["What happens to my uploaded file?",`<p>It's saved in the lab's Google Drive, where only lab staff can see it. It's deleted 30 days after your job is collected or cancelled, or 30 days after you created it if it was never paid for.</p>`],
    ]],
    ["cost","Cost and payment",[
-    ["How is the price worked out?",`<p><b>Price = (material + consumables) × multiplier.</b> The material weight comes from your file. Consumables are things like cutters, abrasive sand and EDM wire. The multiplier depends on how long the job runs and who it's for:</p>
-     <table class="tbl"><thead><tr><th>Job time</th><th style="text-align:center">IITH</th><th style="text-align:center">External</th></tr></thead><tbody>${PRICING.bands.map(b=>`<tr><td>${esc(b.label)}</td><td style="text-align:center">× ${b.student}</td><td style="text-align:center">× ${b.external}</td></tr>`).join("")}</tbody></table>`],
-    ["Why does a longer job cost more?",`<p>A long job keeps the machine busy and away from everyone else, so the multiplier rises with job time. If a part is slow, try a bigger layer height or fewer copies in the cost estimator.</p>`],
+    /* Until Dec 2026: price = (material + consumables) × multiplier by job length. */
+    ["How is the price worked out?",`<p>Each machine has an IITH rate, and the material is included:</p>
+     <table class="tbl"><thead><tr><th>Machine</th><th>IITH rate</th></tr></thead><tbody>
+     <tr><td>3D printers</td><td>Per gram: PLA ₹${PRICING.perGram["PLA"]}, ABS ₹${PRICING.perGram["ABS"]}, resin ₹${PRICING.perGram["Standard resin"]}. Longer prints cost more per gram (below)</td></tr>
+     ${Object.entries(PRICING.rates).map(([k,r])=>`<tr><td>${mc(k)}</td><td>${r.type==="hourly"?`${fmtR(r.perHour)} per hour, minimum ${fmtR(r.minimum)}`:`${fmtR(r.perSession)} per ${r.sessionHours}-hour session`}${r.staffQuote?". Quoted by staff":""}</td></tr>`).join("")}
+     </tbody></table>
+     <p><b>External users</b>, and IITH users who need a <b>GST invoice</b>, pay <b>${PRICING.gstX}×</b> the IITH rate, with all taxes included. Tick <b>I need a GST invoice</b> in the cost estimator or when you generate your job. On the waterjet, wire EDM, laser cutter and CNC machines, external and GST-invoice orders must be at least ${fmtR(PRICING.extMin)}.</p>`],
+    ["Why does a longer print cost more per gram?",`<p>A long print keeps the printer busy for everyone else. The weight is spread evenly over the print time, and the grams printed in each stretch are charged at a higher rate:</p>
+     <table class="tbl"><thead><tr><th>Print time</th><th style="text-align:center">Rate</th></tr></thead><tbody>${PRICING.bands.map(b=>`<tr><td>${esc(b.label)}</td><td style="text-align:center">× ${b.rate}</td></tr>`).join("")}</tbody></table>
+     <p>For example, a 7-hour, 70 g PLA print is 60 g × ₹1 + 10 g × ₹1.5 = ₹75. There is no minimum charge on 3D printing.</p>`],
+    ["Why can't I get a price for the CNC mill, lathe or router?",`<p>Machining time depends on the toolpaths, which the website can't work out from your file. Bring your file to the job desk (${esc(DESK)}) and staff will quote it, at ${PRICING.rates.mill?fmtR(PRICING.rates.mill.perSession)+" per "+PRICING.rates.mill.sessionHours+"-hour session":"the session rate"} for IITH users.</p>`],
+    // ["How is the price worked out?",`<p><b>Price = (material + consumables) × multiplier.</b> The material weight comes from your file. Consumables are things like cutters, abrasive sand and EDM wire. The multiplier depends on how long the job runs and who it's for:</p>
+    // <table class="tbl"><thead><tr><th>Job time</th><th style="text-align:center">IITH</th><th style="text-align:center">External</th></tr></thead><tbody>${PRICING.bands.map(b=>`<tr><td>${esc(b.label)}</td><td style="text-align:center">× ${b.student}</td><td style="text-align:center">× ${b.external}</td></tr>`).join("")}</tbody></table>`],
+    // ["Why does a longer job cost more?",`<p>A long job keeps the machine busy and away from everyone else, so the multiplier rises with job time. If a part is slow, try a bigger layer height or fewer copies in the cost estimator.</p>`],
     ["Is the estimate the final price?",`<p>It's an estimate. Staff check your file at the desk and confirm the price when you hand it over.</p>`],
     ["How do I pay?",`<p>Click <b>Generate your job</b> in the cost estimator. You get a job sheet (PDF) with a UPI QR code. Bring it to the job desk (${esc(DESK)}). Staff confirm the price and your job joins the queue.</p><p>Pay by scanning the QR with any UPI app, either then or when you collect your part. Payment isn't needed to start the work, but staff need your UPI transaction ID before they hand the part over.</p>`],
     ["Can I cancel a job?",`<p>Yes. Ask the staff at the job desk and they'll cancel it. If you've already paid, talk to them about it there.</p>`],

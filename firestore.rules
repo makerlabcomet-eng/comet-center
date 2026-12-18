@@ -51,7 +51,8 @@ service cloud.firestore {
         && jobId.matches('CMT-[0-9]{6}-[A-Z0-9]{4}')
         && request.resource.data.keys().hasOnly(['id', 'uid', 'created', 'status', 'user', 'machine', 'file', 'link', 'note',
              'settings', 'dims', 'fits', 'fitMsg', 'hours', 'grams', 'extra', 'lines', 'base', 'mult', 'band', 'total',
-             'img', 'txn', 'shelf', 'log'])
+             'img', 'txn', 'shelf', 'log', 'gst'])
+        && (!('gst' in request.resource.data) || request.resource.data.gst is bool)
         && request.resource.data.id == jobId
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'awaiting'

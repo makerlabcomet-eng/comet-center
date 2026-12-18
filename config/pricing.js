@@ -3,13 +3,18 @@
    ---------------------------------------------------------------------
    Every number the cost estimator uses lives in this file.
 
-   ⚠ ALL MATERIAL PRICES BELOW ARE PLACEHOLDERS until the lab fixes its
-     price list. The website tells students the final price is confirmed
-     at the desk.
+   The website tells users the final price is confirmed at the desk.
 
-   HOW THE PRICE IS WORKED OUT
-     price = (material + consumables) × multiplier
-     The multiplier depends on how long the job runs and who it's for.
+   HOW THE PRICE IS WORKED OUT (from Dec 2026)
+     Internal price = the IITH rate for the machine (see RATES below).
+     External users, and anyone who needs a GST invoice, pay
+     gstMultiplier × the internal price (taxes included).
+     3D printers: price per gram, with the time-band rates below.
+     Waterjet, wire EDM: per hour, with a minimum charge.
+     Laser cutter: per 3-hour session.
+     CNC mill, lathe, router: per 3-hour session, quoted by staff
+       (machining time can't be worked out from the file).
+     Material is included in every machine's rate.
 
    HOW TO EDIT (no coding needed)
    • Only change numbers, or text between "double quotes".
@@ -22,21 +27,72 @@
 window.COMET_PRICING = {
 
   /* -------------------------------------------------------------------
-     MULTIPLIERS BY JOB LENGTH
-     upToHours: the band covers jobs up to this many hours.
-                The last band uses null, meaning "anything longer".
-     iith / external: the multiplier for each kind of user.
+     WHO PAYS WHAT
+     gstMultiplier:   external users, and IITH users who need a GST invoice,
+                      pay this many times the internal price (taxes included).
+     externalMinimum: smallest external / GST-invoice order the lab accepts,
+                      in rupees, on machines marked externalMinimum: true.
      ------------------------------------------------------------------- */
-  multipliers: [
-    { upToHours: 6, label: "Up to 6 h", iith: 1, external: 3 },
-    { upToHours: 12, label: "6 – 12 h", iith: 1.5, external: 3.5 },
-    { upToHours: 24, label: "12 – 24 h", iith: 2, external: 4 },
-    { upToHours: null, label: "Over 24 h", iith: 3, external: 5 },
+  gstMultiplier: 2,
+  externalMinimum: 5000,
+
+  /* -------------------------------------------------------------------
+     3D PRINTING · PRICE PER GRAM (internal)
+     The weight is spread evenly over the print time. The grams printed in
+     each time band are charged at rate × the per-gram price below.
+     Example: 7 h, 70 g PLA = 60 g × 1 × 1 + 10 g × 1 × 1.5 = 75.
+     The last band uses null, meaning "anything longer".
+     ------------------------------------------------------------------- */
+  printBands: [
+    { upToHours: 6, label: "First 6 h", rate: 1 },
+    { upToHours: 12, label: "6 – 12 h", rate: 1.5 },
+    { upToHours: 24, label: "12 – 24 h", rate: 2 },
+    { upToHours: null, label: "Over 24 h", rate: 3 },
   ],
+  pricePerGram: {
+    "PLA": 1, "PETG": 1, "TPU": 1, "PLA pellets": 1,
+    "ABS": 1.2, "ASA": 1.2, "PC": 1.2, "PA nylon": 1.2, "PVA": 1.2, "PLA-CF": 1.2,
+    "ABS pellets": 1.2, "PETG pellets": 1.2, "HIPS pellets": 1.2, "PPGF pellets": 1.2, "PPCF pellets": 1.2,
+    "Standard resin": 1.5, "ABS-like resin": 1.5, "Water-washable resin": 1.5,
+    "B9 Onyx": 1.5, "B9 Transparent": 1.5, "B9 HD Slate": 1.5, "B9 HD Clear": 1.5, "B9 Robust ABS/PC": 1.5,
+  },
+
+  /* -------------------------------------------------------------------
+     RATES FOR THE OTHER MACHINES (internal, material included)
+     hourly:  perHour × job time, but never less than minimum.
+     session: perSession for every started block of sessionHours.
+     staffQuote: true = the website can't time the job, so it shows the
+                 rate and asks the user to see staff. No job is generated.
+     externalMinimum: true = external / GST-invoice jobs under the
+                 externalMinimum above are refused.
+     Job time includes setup.
+     ------------------------------------------------------------------- */
+  rates: {
+    edm:      { type: "hourly", perHour: 500, minimum: 500, externalMinimum: true },
+    waterjet: { type: "hourly", perHour: 3000, minimum: 500, externalMinimum: true },
+    laser:    { type: "session", sessionHours: 3, perSession: 600, externalMinimum: true },
+    mill:     { type: "session", sessionHours: 3, perSession: 600, externalMinimum: true, staffQuote: true },
+    lathe:    { type: "session", sessionHours: 3, perSession: 600, externalMinimum: true, staffQuote: true },
+    router:   { type: "session", sessionHours: 3, perSession: 600, externalMinimum: true, staffQuote: true },
+  },
+
+  // Old pricing (until Dec 2026), kept for reference. Not used.
+  //   /* -------------------------------------------------------------------
+  //      MULTIPLIERS BY JOB LENGTH
+  //      upToHours: the band covers jobs up to this many hours.
+  //                 The last band uses null, meaning "anything longer".
+  //      iith / external: the multiplier for each kind of user.
+  //      ------------------------------------------------------------------- */
+  //   multipliers: [
+  //     { upToHours: 6, label: "Up to 6 h", iith: 1, external: 3 },
+  //     { upToHours: 12, label: "6 – 12 h", iith: 1.5, external: 3.5 },
+  //     { upToHours: 24, label: "12 – 24 h", iith: 2, external: 4 },
+  //     { upToHours: null, label: "Over 24 h", iith: 3, external: 5 },
+  //   ],
 
   /* -------------------------------------------------------------------
      MATERIALS
-     pricePerKg: what the lab charges per kilogram, in rupees (PLACEHOLDER)
+     pricePerKg: old per-kg price, no longer charged (kept for reference)
      density:    grams per cm³. Used to turn volume into weight.
                  Only change this if the material itself changes.
      A material name here must match the name used in "materials" lists
@@ -88,15 +144,16 @@ window.COMET_PRICING = {
     "Leather": { pricePerKg: 1500, density: 0.86 },
   },
 
-  /* -------------------------------------------------------------------
-     CONSUMABLES (rupees)
-     ------------------------------------------------------------------- */
-  consumables: {
-    cutterPerMinute: 3,     // cutter and insert wear, per cutting minute (mill, lathe, router)
-    abrasivePerMinute: 12,  // garnet abrasive, per minute the waterjet is cutting
-    edmWirePerMetre: 0.45,     // 0.25 mm brass wire, per metre used
-    laserPerMinute: 2,      // laser cutter: purifier filters and module wear, per minute the laser runs
-  },
+  // Consumables were charged until Dec 2026. Now included in the rates. Not used.
+  //   /* -------------------------------------------------------------------
+  //      CONSUMABLES (rupees)
+  //      ------------------------------------------------------------------- */
+  //   consumables: {
+  //     cutterPerMinute: 3,     // cutter and insert wear, per cutting minute (mill, lathe, router)
+  //     abrasivePerMinute: 12,  // garnet abrasive, per minute the waterjet is cutting
+  //     edmWirePerMetre: 0.45,     // 0.25 mm brass wire, per metre used
+  //     laserPerMinute: 2,      // laser cutter: purifier filters and module wear, per minute the laser runs
+  //   },
 
   /* -------------------------------------------------------------------
      ESTIMATOR SETTINGS PER MACHINE

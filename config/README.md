@@ -7,7 +7,7 @@ Everything that changes over time is in this `config` folder. You can edit it on
 | [`settings.js`](settings.js) | The UPI ID for payments, job desk hours, the IITH email domain, booking hours |
 | [`firebase.js`](firebase.js) | The connection to the lab's Firebase project. Leave it alone unless the project changes. |
 | [`machines.js`](machines.js) | Every machine: name, specs, rules, safety steps, **SOP folder link**, **videos** |
-| [`pricing.js`](pricing.js) | Material prices per kg, multipliers by job length, consumable costs, machine sizes for the cost estimator |
+| [`pricing.js`](pricing.js) | Prices: 3D-printing rate per gram and time bands, hourly and session rates for the other machines, the ×2 external / GST-invoice rate and ₹5,000 minimum; machine sizes for the cost estimator |
 | [`team.js`](team.js) | The people on the Team page and the head of the lab in the footer. Once the lab account edits the Team page on the website, the website's version is used instead. |
 
 ## How to make a change
@@ -55,7 +55,9 @@ To add a video, copy a whole `{ youtube: ... },` line and paste it underneath, t
 
 **Change the lab's address, hours or map pin.** In `settings.js`, under `lab`. For an exact pin, put coordinates in `map`, like `"17.5889875,78.1218672"`.
 
-**Change a material price.** In `pricing.js`, under `materials`, change the `pricePerKg` number.
+**Change a 3D-printing price.** In `pricing.js`, under `pricePerGram`, change the number next to the material (rupees per gram).
+
+**Change a machine rate.** In `pricing.js`, under `rates`, change `perHour` / `minimum` (waterjet, wire EDM) or `perSession` / `sessionHours` (laser, CNC). `gstMultiplier` and `externalMinimum` at the top set the external / GST-invoice rate and minimum order.
 
 **Put in the real UPI ID.** In `settings.js`, set `upiId` to the lab's UPI ID and change `placeholder: true` to `placeholder: false`.
 

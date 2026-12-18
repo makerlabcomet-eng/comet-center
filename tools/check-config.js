@@ -107,30 +107,42 @@ if (M) {
 const P = load("pricing.js", "COMET_PRICING");
 if (P) {
   const f = "pricing.js";
-  const bands = P.multipliers || [];
-  if (!bands.length) err(f, "multipliers list is empty");
+  if (!isNum(P.gstMultiplier) || P.gstMultiplier < 1) err(f, "gstMultiplier must be a number, 1 or more");
+  if (!isNum(P.externalMinimum) || P.externalMinimum < 0) err(f, "externalMinimum must be a number of rupees (no ₹ sign, no commas)");
+  const bands = P.printBands || [];
+  if (!bands.length) err(f, "printBands list is empty");
   bands.forEach((b, i) => {
     const last = i === bands.length - 1;
-    if (last ? b.upToHours !== null : !isNum(b.upToHours)) err(f, `multiplier ${i + 1}: upToHours must be ${last ? "null (the last band covers everything longer)" : "a number of hours"}`);
-    if (i && !last && isNum(b.upToHours) && b.upToHours <= bands[i - 1].upToHours) err(f, `multiplier ${i + 1}: upToHours must be bigger than the band before it`);
-    if (!isNum(b.iith) || b.iith <= 0 || !isNum(b.external) || b.external <= 0) err(f, `multiplier ${i + 1}: iith and external must be numbers above 0`);
-    if (!isStr(b.label) || !b.label) err(f, `multiplier ${i + 1}: label is empty`);
+    if (last ? b.upToHours !== null : !isNum(b.upToHours)) err(f, `print band ${i + 1}: upToHours must be ${last ? "null (the last band covers everything longer)" : "a number of hours"}`);
+    if (i && !last && isNum(b.upToHours) && b.upToHours <= bands[i - 1].upToHours) err(f, `print band ${i + 1}: upToHours must be bigger than the band before it`);
+    if (!isNum(b.rate) || b.rate <= 0) err(f, `print band ${i + 1}: rate must be a number above 0`);
+    if (!isStr(b.label) || !b.label) err(f, `print band ${i + 1}: label is empty`);
+  });
+  const ppg = P.pricePerGram || {};
+  Object.entries(ppg).forEach(([n, v]) => { if (!isNum(v) || v < 0) err(f, `pricePerGram "${n}" must be a number (no ₹ sign)`) });
+  Object.entries(P.rates || {}).forEach(([k, r]) => {
+    const w = `rates "${k}"`;
+    if (!P.estimator || !P.estimator[k]) err(f, `${w} has no matching estimator entry`);
+    if (r.type === "hourly") { if (!isNum(r.perHour) || r.perHour < 0 || !isNum(r.minimum) || r.minimum < 0) err(f, `${w}: perHour and minimum must be numbers`) }
+    else if (r.type === "session") { if (!isNum(r.sessionHours) || r.sessionHours <= 0 || !isNum(r.perSession) || r.perSession < 0) err(f, `${w}: sessionHours and perSession must be numbers`) }
+    else err(f, `${w}: type must be "hourly" or "session"`);
   });
   const mats = P.materials || {};
   Object.entries(mats).forEach(([n, v]) => {
     if (!v || !isNum(v.pricePerKg) || v.pricePerKg < 0) err(f, `material "${n}": pricePerKg must be a number (no ₹ sign, no commas)`);
     if (!v || !isNum(v.density) || v.density <= 0) err(f, `material "${n}": density must be a number above 0`);
   });
-  const c = P.consumables || {};
-  ["cutterPerMinute", "abrasivePerMinute", "edmWirePerMetre", "laserPerMinute"].forEach(x => { if (!isNum(c[x]) || c[x] < 0) err(f, `consumables.${x} must be a number`) });
   Object.entries(P.estimator || {}).forEach(([k, e]) => {
     const w = `estimator "${k}"`;
     if (M && M.machines && !M.machines[k]) err(f, `${w} has no matching machine in machines.js`);
     if (!KINDS.includes(e.kind)) err(f, `${w}: kind was changed. Put it back.`);
+    const printer = e.kind === "fdm" || e.kind === "resin";
+    if (!printer && !(P.rates || {})[k]) err(f, `${w}: no price in rates. Add "${k}" to rates.`);
     if (!Array.isArray(e.capacity) || e.capacity.some(x => !isNum(x) || x <= 0)) err(f, `${w}: capacity must be numbers in [ ]`);
     if (!Array.isArray(e.materials) || !e.materials.length) err(f, `${w}: materials list is empty`);
     else e.materials.forEach(n => {
       if (!mats[n]) err(f, `${w}: material "${n}" isn't in the materials list. Check the spelling, letter for letter.`);
+      if (printer && !isNum(ppg[n])) err(f, `${w}: material "${n}" has no pricePerGram`);
       ["roughingRate", "finishingRate", "feedRate", "depthPerPass", "speedAt6mm", "cutRate"].forEach(r => { if (e[r] && !isNum(e[r][n])) err(f, `${w}: ${r} has no number for "${n}"`) });
     });
     if (e.layerHeights && e.defaultLayerHeight != null && !e.layerHeights.includes(e.defaultLayerHeight)) err(f, `${w}: defaultLayerHeight must be one of layerHeights`);

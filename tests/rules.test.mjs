@@ -193,3 +193,8 @@ test("jobs: work can start unpaid, but a job can't be collected without a UPI tr
   await assertSucceeds(updateDoc(ref, { txn: "412345678901", verifiedBy: LAB, verifiedAt: 2 }));
   await assertSucceeds(updateDoc(ref, { status: "collected" }));
 });
+
+test("jobs: a job may say whether a GST invoice is needed, but only as true or false", async () => {
+  await assertSucceeds(setDoc(doc(student(), `jobs/${JID}`), job({ gst: true, mult: 2, band: "IITH · GST invoice" })));
+  await assertFails(setDoc(doc(student(), "jobs/CMT-261024-CD34"), job({ id: "CMT-261024-CD34", gst: "yes" })));
+});
