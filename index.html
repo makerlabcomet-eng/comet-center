@@ -1728,19 +1728,21 @@ const fitsBox=(dims,env)=>{const a=[...dims].sort((x,y)=>x-y),b=[...env].sort((x
 const extRate=()=>E.user==="external"||!!E.gst;
 function priceJob(R,k){
   const rt=PRICING.rates[k],ext=extRate();R.lines=[];
+  // Only machine run time is charged, not setup or warm-up (lab decision, Dec 2026).
+  const T=R.run!=null?R.run:R.hours;
   if(!rt){ // 3D printers: price per gram, the weight spread evenly over the print time bands
-    const pg=PRICING.perGram[E.mat]||0,H=Math.max(R.hours,1e-9);
+    const pg=PRICING.perGram[E.mat]||0,H=Math.max(T,1e-9);
     PRICING.bands.forEach(b=>{const ov=Math.max(0,Math.min(H,b.upto)-b.from);if(ov<=0)return;const g=R.grams*ov/H;
       R.lines.push({l:`${b.label} of printing`,d:`${fmtG(g)} × ₹${pg}/g × ${b.rate}`,a:g*pg*b.rate})});
     R.rule=`₹${pg} per gram of ${E.mat}, × ${PRICING.bands.map(b=>b.rate).join(" / ")} by print time`;
   }else if(rt.type==="hourly"){
-    const run=R.hours*rt.perHour;
-    R.lines.push({l:"Machine time",d:`${fmtH(R.hours)} incl. setup × ${fmtR(rt.perHour)}/h · material included`,a:run});
+    const run=T*rt.perHour;
+    R.lines.push({l:"Machine run time",d:`${fmtH(T)} × ${fmtR(rt.perHour)}/h · setup not charged · material included`,a:run});
     if(run<rt.minimum)R.lines.push({l:"Minimum charge",d:`Every job is at least ${fmtR(rt.minimum)}`,a:rt.minimum-run});
     R.rule=`${fmtR(rt.perHour)} per hour, minimum ${fmtR(rt.minimum)}`;
   }else{
-    const n=Math.max(1,Math.ceil(R.hours/rt.sessionHours-1e-9));
-    R.lines.push({l:`${n} session${n>1?"s":""} of ${rt.sessionHours} h`,d:`${fmtH(R.hours)} incl. setup · ${fmtR(rt.perSession)} per started ${rt.sessionHours} h · material included`,a:n*rt.perSession});
+    const n=Math.max(1,Math.ceil(T/rt.sessionHours-1e-9));
+    R.lines.push({l:`${n} session${n>1?"s":""} of ${rt.sessionHours} h`,d:`${fmtH(T)} run time · ${fmtR(rt.perSession)} per started ${rt.sessionHours} h · setup not charged · material included`,a:n*rt.perSession});
     R.rule=`${fmtR(rt.perSession)} per ${rt.sessionHours}-hour session (every started session counts)`;
   }
   R.staff=!!(rt&&rt.staffQuote);
@@ -1768,10 +1770,10 @@ function estimate(){
       const g1=ext/1000*M.d,flow=cfg.flow*Math.pow(E.lh/cfg.lh,.8),layers=dims[2]/E.lh;
       const sec1=ext/flow+layers*1.5;
       let hrs;
-      if(cfg.heads){const batches=Math.ceil(c/cfg.heads);hrs=(sec1*batches+600)/3600;
+      if(cfg.heads){const batches=Math.ceil(c/cfg.heads);hrs=(sec1*batches+600)/3600;R.run=sec1*batches/3600;
         if(c>1){R.fits=dims[0]<=cfg.tile&&dims[1]<=cfg.tile&&dims[2]<=cfg.env[2];R.fitMsg=R.fits?`${Math.min(c,4)} heads print together, one copy per 410 mm tile`:"Too big for one 410 mm tile. Multi-head copies need one tile each"}
         R.notes.push(c>1?`Up to 4 copies print at the same time, one per head. ${c} copies take ${batches} run${batches>1?"s":""}.`:"Add copies: up to four print at once on the Giga's four heads at no extra time.")}
-      else{hrs=(sec1*c+300)/3600}
+      else{hrs=(sec1*c+300)/3600;R.run=sec1*c/3600}
       if(!R.fitMsg){R.fits=fitsBox(dims,cfg.env);R.fitMsg=R.fits?"Fits the build volume":"Bigger than the build volume"}
       R.hours=hrs;R.grams=g1*c;
       // old pricing: R.lines.push({l:`${E.mat} filament`,d:`${fmtG(R.grams)} × ${fmtR(M.r*1000)}/kg`,a:R.grams*M.r});
@@ -1781,7 +1783,7 @@ function estimate(){
     if(cfg.kind==="resin"){
       const Vp=E.hollow?Math.min(V,Ar*2):V,g1=Vp*1.12/1000*M.d;
       const layers=(dims[2]+5)/E.lh,perPlate=Math.max(1,Math.floor(cfg.env[0]*cfg.env[1]*.7/((dims[0]+6)*(dims[1]+6))));
-      const runs=Math.ceil(c/perPlate);R.hours=(layers*cfg.spl*runs+900)/3600;R.grams=g1*c;
+      const runs=Math.ceil(c/perPlate);R.hours=(layers*cfg.spl*runs+900)/3600;R.run=layers*cfg.spl*runs/3600;R.grams=g1*c;
       R.fits=fitsBox(dims,cfg.env);R.fitMsg=R.fits?"Fits the build plate":"Bigger than the build volume";
       // old pricing: R.lines.push({l:E.mat,d:`${fmtG(R.grams)} incl. supports × ${fmtR(M.r*1000)}/kg`,a:R.grams*M.r});
       R.extra=`${E.lh*1000} µm layers · ${Math.round(layers)} layers${E.hollow?" · hollowed, 2 mm wall":""}`;
@@ -1791,7 +1793,7 @@ function estimate(){
     if(cfg.kind==="mill"){
       const st=dims.map(x=>r5(x+6)),sv=st[0]*st[1]*st[2],rem=Math.max(0,sv-V);
       const rough=rem/1000/cfg.mrr[E.mat],fin=Ar/cfg.fin[E.mat],cut=rough+fin;
-      const mins=30+cut*c+(c-1)*10;R.hours=mins/60;R.grams=sv/1000*M.d*c;R.stock=st;
+      const mins=30+cut*c+(c-1)*10;R.hours=mins/60;R.run=cut*c/60;R.grams=sv/1000*M.d*c;R.stock=st;
       R.fits=fitsBox(st,cfg.env);R.fitMsg=R.fits?"Stock fits the travel":`Stock is bigger than the ${cfg.env.join(" × ")} mm travel`;
       // old pricing: R.lines.push({l:`${E.mat} stock`,d:`${st.join(" × ")} mm block · ${fmtG(R.grams)} × ${fmtR(M.r*1000)}/kg`,a:R.grams*M.r});
       // old pricing: R.lines.push({l:"Cutter wear",d:`${Math.round(cut*c)} cutting min × ${fmtR(PRICING.tooling)}/min`,a:cut*c*PRICING.tooling});
@@ -1802,7 +1804,7 @@ function estimate(){
       const ix=dims.indexOf(Math.max(...dims)),L=dims[ix],Dm=Math.max(...dims.filter((_,i)=>i!==ix));
       const sd=r5(Dm+3),sl=r5(L+10),sv=Math.PI*(sd/2)**2*sl,rem=Math.max(0,sv-V);
       const cut=rem/1000/cfg.mrr[E.mat]+Ar/cfg.fin[E.mat],mins=25+cut*c+(c-1)*5;
-      R.hours=mins/60;R.grams=sv/1000*M.d*c;R.stock=[sd,sl];R.axis=ix;
+      R.hours=mins/60;R.run=cut*c/60;R.grams=sv/1000*M.d*c;R.stock=[sd,sl];R.axis=ix;
       R.fits=sd<=cfg.env[0]&&sl<=cfg.env[1];R.fitMsg=R.fits?"Fits the chuck and turning length":`Bigger than Ø${cfg.env[0]} × ${cfg.env[1]} mm. Check with staff`;
       // old pricing: R.lines.push({l:`${E.mat} bar`,d:`Ø${sd} × ${sl} mm · ${fmtG(R.grams)} × ${fmtR(M.r*1000)}/kg`,a:R.grams*M.r});
       // old pricing: R.lines.push({l:"Insert wear",d:`${Math.round(cut*c)} cutting min × ${fmtR(PRICING.tooling)}/min`,a:cut*c*PRICING.tooling});
@@ -1816,25 +1818,25 @@ function estimate(){
       R.fits=fitsBox([sw,sh],cfg.env.slice(0,2))&&t<=cfg.env[2];
       R.fitMsg=R.fits?"Fits the bed":t>cfg.env[2]?`Thicker than ${cfg.env[2]} mm`:`Sheet bigger than ${cfg.env[0]} × ${cfg.env[1]} mm`;
       if(k==="router"){const passes=Math.ceil(t/cfg.dpp[E.mat]),cut=len*passes/cfg.feed[E.mat]+D.contours*.2;
-        R.hours=(15+cut*c)/60;
+        R.hours=(15+cut*c)/60;R.run=cut*c/60;
         // old pricing: R.lines.push({l:`${E.mat} sheet`,d:`${sw} × ${sh} × ${t} mm · ${fmtG(sheetG)} × ${fmtR(M.r*1000)}/kg`,a:sheetG*M.r});
         // old pricing: R.lines.push({l:"Cutter wear",d:`${Math.round(cut*c)} cutting min × ${fmtR(PRICING.tooling)}/min`,a:cut*c*PRICING.tooling});
         R.extra=`${(len/1000).toFixed(2)} m of cut · ${passes} pass${passes>1?"es":""} at ${cfg.dpp[E.mat]} mm · ${D.contours} outlines`}
       else if(k==="laser"){const passes=Math.ceil(t/cfg.dpp[E.mat]),run=(len*passes/cfg.feed[E.mat]+D.contours*.05)*c;
-        R.hours=(10+run)/60;
+        R.hours=(10+run)/60;R.run=run/60;
         // old pricing: R.lines.push({l:`${E.mat} sheet`,d:`${sw} × ${sh} × ${t} mm · ${fmtG(sheetG)} × ${fmtR(M.r*1000)}/kg`,a:sheetG*M.r});
         // old pricing: R.lines.push({l:"Laser time",d:`${Math.round(run)} min × ${fmtR(PRICING.laser)}/min`,a:run*PRICING.laser});
         R.extra=`${(len/1000).toFixed(2)} m of cut · ${passes} pass${passes>1?"es":""} at ${cfg.feed[E.mat]} mm/min · ${D.contours} outlines`;
         R.notes.push("This prices cutting only. Engraving time depends on the image, so staff confirm it at the desk. Clear acrylic can't be cut on this laser.")}
       else{const v=Math.min(2540,cfg.v6[E.mat]*Math.pow(6/t,1.15)),cut=len/v,pierce=D.contours*(4+t*1.2)/60,run=(cut+pierce)*c;
-        R.hours=(10+run)/60;
+        R.hours=(10+run)/60;R.run=run/60;
         // old pricing: R.lines.push({l:`${E.mat} sheet`,d:`${sw} × ${sh} × ${t} mm · ${fmtG(sheetG)} × ${fmtR(M.r*1000)}/kg`,a:sheetG*M.r});
         // old pricing: R.lines.push({l:"Garnet abrasive",d:`${Math.round(run)} min of jet × ${fmtR(PRICING.abrasive)}/min`,a:run*PRICING.abrasive});
         R.extra=`${(len/1000).toFixed(2)} m of cut at ${Math.round(v)} mm/min · ${D.contours} pierces`;
         if(E.mat==="Glass")R.notes.push("Annealed glass only. Tempered glass shatters on the waterjet.")}
     } else {
       const area=len*t,cut=area/cfg.rate[E.mat],thread=D.contours*3,run=(cut+thread)*c,wire=cut*c*8;
-      R.hours=(30+run)/60;
+      R.hours=(30+run)/60;R.run=run/60;
       R.fits=fitsBox([sw,sh],cfg.env.slice(0,2))&&t<=cfg.env[2];R.fitMsg=R.fits?"Fits the table":t>200?"Job height over 200 mm":"Bigger than 300 × 400 mm travel";
       // old pricing: R.lines.push({l:`${E.mat} blank`,d:`${sw} × ${sh} × ${t} mm · ${fmtG(sheetG)} × ${fmtR(M.r*1000)}/kg`,a:sheetG*M.r});
       // old pricing: R.lines.push({l:"Brass wire 0.25 mm",d:`${Math.round(wire)} m × ${fmtR(PRICING.wire)}/m`,a:wire*PRICING.wire});
@@ -1960,7 +1962,7 @@ function updateEstimate(){
    </div>
    ${stop}
    <div class="tiles">
-    <div class="tile"><span>Job time</span><b>${R.staff?"Set by staff":fmtH(R.hours)}</b><small>${R.staff?"Depends on the toolpaths":esc(R.extra)}</small></div>
+    <div class="tile"><span>Job time</span><b>${R.staff?"Set by staff":fmtH(R.hours)}</b><small>${R.staff?"Depends on the toolpaths":(R.run!=null&&!printer?`${fmtH(R.run)} run time charged, setup free · `:"")+esc(R.extra)}</small></div>
     <div class="tile"><span>Material</span><b>${fmtG(R.grams)}</b><small>${E.mat}${R.stock?" · stock "+(R.stock.length===2?"Ø"+R.stock[0]+" × "+R.stock[1]:R.stock.join(" × "))+" mm":""}</small></div>
     <div class="tile ${R.fits?"good":"bad"}"><span>Fit</span><b>${R.fits?"Fits":"Too big"}</b><small>${dims} mm · ${esc(R.fitMsg)}</small></div>
    </div>
@@ -2821,6 +2823,7 @@ function renderFaq(){
      <tr><td>3D printers</td><td>Per gram: PLA ₹${PRICING.perGram["PLA"]}, ABS ₹${PRICING.perGram["ABS"]}, resin ₹${PRICING.perGram["Standard resin"]}. Longer prints cost more per gram (below)</td></tr>
      ${Object.entries(PRICING.rates).map(([k,r])=>`<tr><td>${mc(k)}</td><td>${r.type==="hourly"?`${fmtR(r.perHour)} per hour, minimum ${fmtR(r.minimum)}`:`${fmtR(r.perSession)} per ${r.sessionHours}-hour session`}${r.staffQuote?". Quoted by staff":""}</td></tr>`).join("")}
      </tbody></table>
+     <p>Only the time the machine is actually running is charged. Setup time is free.</p>
      <p><b>External users</b>, and IITH users who need a <b>GST invoice</b>, pay <b>${PRICING.gstX}×</b> the IITH rate, with all taxes included. Tick <b>I need a GST invoice</b> in the cost estimator or when you generate your job. On the waterjet, wire EDM, laser cutter and CNC machines, external and GST-invoice orders must be at least ${fmtR(PRICING.extMin)}.</p>`],
     ["Why does a longer print cost more per gram?",`<p>A long print keeps the printer busy for everyone else. The weight is spread evenly over the print time, and the grams printed in each stretch are charged at a higher rate:</p>
      <table class="tbl"><thead><tr><th>Print time</th><th style="text-align:center">Rate</th></tr></thead><tbody>${PRICING.bands.map(b=>`<tr><td>${esc(b.label)}</td><td style="text-align:center">× ${b.rate}</td></tr>`).join("")}</tbody></table>

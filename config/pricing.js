@@ -65,7 +65,7 @@ window.COMET_PRICING = {
                  rate and asks the user to see staff. No job is generated.
      externalMinimum: true = external / GST-invoice jobs under the
                  externalMinimum above are refused.
-     Job time includes setup.
+     Only machine run time is charged. Setup and warm-up are not.
      ------------------------------------------------------------------- */
   rates: {
     edm:      { type: "hourly", perHour: 500, minimum: 500, externalMinimum: true },
