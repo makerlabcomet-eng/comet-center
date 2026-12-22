@@ -1737,12 +1737,12 @@ function priceJob(R,k){
     R.rule=`₹${pg} per gram of ${E.mat}, × ${PRICING.bands.map(b=>b.rate).join(" / ")} by print time`;
   }else if(rt.type==="hourly"){
     const run=T*rt.perHour;
-    R.lines.push({l:"Machine run time",d:`${fmtH(T)} × ${fmtR(rt.perHour)}/h · setup not charged · material included`,a:run});
+    R.lines.push({l:"Machine run time",d:`${fmtH(T)} run time × ${fmtR(rt.perHour)}/h · material included`,a:run});
     if(run<rt.minimum)R.lines.push({l:"Minimum charge",d:`Every job is at least ${fmtR(rt.minimum)}`,a:rt.minimum-run});
     R.rule=`${fmtR(rt.perHour)} per hour, minimum ${fmtR(rt.minimum)}`;
   }else{
     const n=Math.max(1,Math.ceil(T/rt.sessionHours-1e-9));
-    R.lines.push({l:`${n} session${n>1?"s":""} of ${rt.sessionHours} h`,d:`${fmtH(T)} run time · ${fmtR(rt.perSession)} per started ${rt.sessionHours} h · setup not charged · material included`,a:n*rt.perSession});
+    R.lines.push({l:`${n} session${n>1?"s":""} of ${rt.sessionHours} h`,d:`${fmtH(T)} run time · ${fmtR(rt.perSession)} per started ${rt.sessionHours} h · material included`,a:n*rt.perSession});
     R.rule=`${fmtR(rt.perSession)} per ${rt.sessionHours}-hour session (every started session counts)`;
   }
   R.staff=!!(rt&&rt.staffQuote);
@@ -1847,6 +1847,8 @@ function estimate(){
   }
   // const base=R.lines.reduce((a,l)=>a+l.a,0),bi=band(R.hours),mult=PRICING.bands[bi][E.user];
   // R.base=base;R.band=bi;R.mult=mult;R.total=base*mult;
+  // Users only see the machine run time (as a slicer reports it); setup and warm-up aren't shown or charged.
+  if(R.run!=null){R.setup=R.hours-R.run;R.hours=R.run}
   priceJob(R,k);
   if(!E.sample&&D.unitHint&&E.units===1)R.notes.unshift(`This DXF says it's drawn in ${D.unitHint===25.4?"inches":"non-millimetre units"}. Switch units if the size looks wrong.`);
   // R.notes.push("All material rates are placeholders until Comet Center fixes its price list. Final price is confirmed at the desk.");
@@ -1962,7 +1964,7 @@ function updateEstimate(){
    </div>
    ${stop}
    <div class="tiles">
-    <div class="tile"><span>Job time</span><b>${R.staff?"Set by staff":fmtH(R.hours)}</b><small>${R.staff?"Depends on the toolpaths":(R.run!=null&&!printer?`${fmtH(R.run)} run time charged, setup free · `:"")+esc(R.extra)}</small></div>
+    <div class="tile"><span>Run time</span><b>${R.staff?"Set by staff":fmtH(R.hours)}</b><small>${R.staff?"Depends on the toolpaths":esc(R.extra)}</small></div>
     <div class="tile"><span>Material</span><b>${fmtG(R.grams)}</b><small>${E.mat}${R.stock?" · stock "+(R.stock.length===2?"Ø"+R.stock[0]+" × "+R.stock[1]:R.stock.join(" × "))+" mm":""}</small></div>
     <div class="tile ${R.fits?"good":"bad"}"><span>Fit</span><b>${R.fits?"Fits":"Too big"}</b><small>${dims} mm · ${esc(R.fitMsg)}</small></div>
    </div>
@@ -1984,7 +1986,7 @@ function updateEstimate(){
     ${EST[E.k].mats.map(n=>`<tr><td>${n}</td><td class="r mono">₹${PRICING.perGram[n]}</td></tr>`).join("")}</tbody></table></div></details>`:""}</div>`;
   if(R.staff){lastTotal=0;return}
   countUp($("#eTot"),lastTotal,R.total);lastTotal=R.total;
-  $("#eCopy").onclick=()=>{const txt=`Comet Center estimate · ${m.code} ${m.name}\nFile: ${E.name}\n${E.copies} × part, ${E.mat}\nTime: ${fmtH(R.hours)} · Material: ${fmtG(R.grams)}\n${R.lines.map(l=>`${l.l}: ${fmtR(l.a)}`).join("\n")}\n${x2?`Internal ${fmtR(R.base)} × ${R.mult} (${R.who}, all taxes included) = `:`${R.who}: `}${fmtR(R.total)}${R.blocked?"\nBelow the "+fmtR(PRICING.extMin)+" minimum order: the lab can't take this job.":""}\nEstimate only. Final price confirmed at the desk.`;
+  $("#eCopy").onclick=()=>{const txt=`Comet Center estimate · ${m.code} ${m.name}\nFile: ${E.name}\n${E.copies} × part, ${E.mat}\nRun time: ${fmtH(R.hours)} · Material: ${fmtG(R.grams)}\n${R.lines.map(l=>`${l.l}: ${fmtR(l.a)}`).join("\n")}\n${x2?`Internal ${fmtR(R.base)} × ${R.mult} (${R.who}, all taxes included) = `:`${R.who}: `}${fmtR(R.total)}${R.blocked?"\nBelow the "+fmtR(PRICING.extMin)+" minimum order: the lab can't take this job.":""}\nEstimate only. Final price confirmed at the desk.`;
     const done=()=>toast("Quote copied");
     try{navigator.clipboard.writeText(txt).then(done,()=>fallbackCopy(txt))}catch(e){fallbackCopy(txt)}};
   const jb=$("#eJob");if(jb)jb.onclick=startJob;
@@ -2052,7 +2054,7 @@ function startJob(){
 }
 function jmSummary(){
   const R=estimate(),m=MACHINES[E.k],btn=$("#jmForm button[type=submit]");
-  $("#jmSum").innerHTML=`<strong>${m.code} · ${esc(m.name)}</strong><br>${esc(E.name)} · ${E.copies} × ${esc(E.mat)}<br>About ${fmtH(R.hours)} · <strong>${fmtR(R.total)}</strong> estimated · ${esc(R.who)}${R.mult>1?", all taxes included":""}`;
+  $("#jmSum").innerHTML=`<strong>${m.code} · ${esc(m.name)}</strong><br>${esc(E.name)} · ${E.copies} × ${esc(E.mat)}<br>Run time about ${fmtH(R.hours)} · <strong>${fmtR(R.total)}</strong> estimated · ${esc(R.who)}${R.mult>1?", all taxes included":""}`;
   $("#jmErr").textContent=R.blocked||"";btn.disabled=!!R.blocked;
 }
 $("#jmGst").onchange=e=>{E.gst=e.target.checked;renderCostForm();updateEstimate();jmSummary()};
@@ -2173,7 +2175,7 @@ function jobPDF(j){
   // left column: student + job, right: preview
   const top=y;h("Requested by");row("Name",j.user.name);row(j.user.role==="student"?"Roll / staff ID":"Account",j.user.role==="student"?j.user.roll:"External");row("Email",j.user.email);
   y+=3;h("Job");row("Machine",`${j.machine.code} · ${j.machine.name}`);row("File",j.file);j.settings.forEach(([a,b])=>row(a,b));
-  row("Part size",j.dims.join(" x ")+" mm");row("Fit",(j.fits?"Fits. ":"Too big. ")+j.fitMsg);row("Job time",fmtH(j.hours));row("Material",fmtG(j.grams));
+  row("Part size",j.dims.join(" x ")+" mm");row("Fit",(j.fits?"Fits. ":"Too big. ")+j.fitMsg);row(typeof j.gst==="boolean"?"Run time":"Job time",fmtH(j.hours));row("Material",fmtG(j.grams));
   if(j.link)row("File link",j.link);if(j.note)row("Notes",j.note);
   if(j.img){try{d.addImage(j.img,"JPEG",Rr-62,top-4,62,46)}catch(e){}}
   y+=3;h("Price");
@@ -2502,7 +2504,7 @@ function jobDetailHTML(j){
      <div class="spec"><span>File</span><b>${esc(j.file)}</b></div>
      ${j.settings.map(([a,b])=>`<div class="spec"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join("")}
      <div class="spec"><span>Part size</span><b>${esc(j.dims.join(" × "))} mm</b></div>
-     <div class="spec"><span>Job time</span><b>${fmtH(j.hours)}</b></div>
+     <div class="spec"><span>${typeof j.gst==="boolean"?"Run time":"Job time"}</span><b>${fmtH(j.hours)}</b></div>
      <div class="spec"><span>Material</span><b>${fmtG(j.grams)}</b></div>
      <div class="spec"><span>Fit</span><b style="color:${j.fits?"var(--ta)":"var(--tc)"}">${esc(j.fitMsg)}</b></div>
      <div class="spec"><span>Uploaded file</span><b>${j.upload?(j.fileDeletedAt?"Deleted after 30 days":`<a class="linkbtn" href="https://drive.google.com/uc?export=download&id=${encodeURIComponent(j.upload.fileId)}" target="_blank" rel="noopener">Download</a> · <a class="linkbtn" href="https://drive.google.com/file/d/${encodeURIComponent(j.upload.fileId)}/view" target="_blank" rel="noopener">Open in Drive</a><small style="display:block;font-weight:400;color:var(--faint)">${esc(j.upload.name)} · ${fmtMB(j.upload.size)}${j.upload.gz?" · compressed: extract it first":""}</small>`):"Not uploaded yet"}</b></div>
