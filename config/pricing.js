@@ -178,6 +178,18 @@ window.COMET_PRICING = {
       defaultLayerHeight: 0.2,
       wallThickness: 0.88,   // mm of solid wall and skin the slicer adds around the part
       secondsPerLayer: 5.5,  // extra seconds per layer (travel, slow outer wall, layer change)
+      // Layer-by-layer model, tuned 22 Dec 2026 to Bambu Studio (A1, PLA, 0.4 nozzle) on 44 test parts.
+      // When present it replaces flowRate / wallThickness / secondsPerLayer above.
+      layerModel: {
+        lineWidth: 0.42, firstLineWidth: 0.5, walls: 2,
+        topLayers: 5, topThickness: 1.0, bottomLayers: 3,
+        maxFlow: 21,          // mm³/s the hot end can melt (Bambu PLA Basic)
+        minLayerTime: 6,      // s: small layers are slowed down to cool
+        speeds: { outerWall: 200, innerWall: 300, solid: 250, sparse: 270, top: 200, bridge: 50, firstLayer: 50, firstLayerInfill: 105 },  // mm/s
+        factors: { walls: 1.4, skin: 1.44, infill: 0.98, top: 1.54, bridge: 2.68 },   // real time ÷ ideal time (acceleration, travel)
+        perLayer: 3.62,       // s per layer: layer change, travel, retraction
+        fixed: 88,            // s per print
+      },
     },
     core: {   // P-02 · Prusa Core One+
       kind: "fdm",
@@ -344,19 +356,26 @@ window.COMET_PRICING = {
       kind: "edm",
       capacity: [300, 400, 200],   // travel X × Y, max job height (mm)
       materials: ["Tool steel (D2)", "Mild steel", "Stainless steel", "Aluminium 6061", "Copper", "Brass", "Titanium (Ti-6Al-4V)", "Tungsten"],
-      cutRate: {   // mm² of cut face per minute (cut length × thickness)
+      cutRate: {   // mm² of cut face per minute, in 10 mm stock (cut length × thickness)
         // Tuned 22 Dec 2026 to the lab's timed cuts (mild steel, aluminium, titanium/tungsten).
         // Tool steel, stainless, copper and brass are scaled guesses until timed.
+        // Retuned 22 Dec 2026 with thicknessExponent (held-out error 2.5%, max 10%).
+        // First tuning: D2 14.3, mild steel 19, stainless 15.8, aluminium 28, copper 12.7, brass 22, titanium/tungsten 12.75.
         // Before tuning: D2 45, mild steel 60, stainless 50, aluminium 120, copper 40, brass 70
-        "Tool steel (D2)": 14.3,
-        "Mild steel": 19,
-        "Stainless steel": 15.8,
-        "Aluminium 6061": 28,
-        "Copper": 12.7,
-        "Brass": 22,
-        "Titanium (Ti-6Al-4V)": 12.75,
-        "Tungsten": 12.75,
+        "Tool steel (D2)": 14.6,
+        "Mild steel": 19.4,
+        "Stainless steel": 16.1,
+        "Aluminium 6061": 27.8,
+        "Copper": 13,
+        "Brass": 22.5,
+        "Titanium (Ti-6Al-4V)": 13.6,
+        "Tungsten": 13.6,
       },
+      thicknessExponent: {   // how cut time grows with thickness: 1 = in proportion; titanium slows less in thick stock
+        "Tool steel (D2)": 0.84, "Mild steel": 0.84, "Stainless steel": 0.84, "Aluminium 6061": 1, "Copper": 1, "Brass": 1,
+        "Titanium (Ti-6Al-4V)": 0.6, "Tungsten": 0.6,
+      },
+      insideFactor: 1.12,   // a cut that starts inside the plate (start hole, threading) takes this much longer
       minutesPerOutline: 4.5,   // threading and start per outline (before tuning: 3)
       defaultThickness: 20,   // mm
     },

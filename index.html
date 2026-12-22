@@ -814,7 +814,7 @@ const EST={};
 Object.entries(CP.estimator).forEach(([k,c])=>{
   const e={kind:c.kind,env:c.capacity,mats:c.materials};
   [["flow","flowRate"],["nozzle","nozzle"],["layers","layerHeights"],["lh","defaultLayerHeight"],["heads","heads"],["tile","tileSize"],["spl","secondsPerLayer"],
-   ["wall","wallThickness"],["pb","pierceSeconds"],["ppm","pierceSecondsPerMm"],["thread","minutesPerOutline"],["mrr","roughingRate"],["fin","finishingRate"],["feed","feedRate"],["dpp","depthPerPass"],["v6","speedAt6mm"],["rate","cutRate"],["t","defaultThickness"]]
+   ["wall","wallThickness"],["lm","layerModel"],["tx","thicknessExponent"],["insideF","insideFactor"],["pb","pierceSeconds"],["ppm","pierceSecondsPerMm"],["thread","minutesPerOutline"],["mrr","roughingRate"],["fin","finishingRate"],["feed","feedRate"],["dpp","depthPerPass"],["v6","speedAt6mm"],["rate","cutRate"],["t","defaultThickness"]]
    .forEach(([a,b])=>{if(c[b]!=null)e[a]=c[b]});
   EST[k]=e;
 });
@@ -1638,6 +1638,41 @@ function bsplinePts(p,U,P,W){const n=P.length,a=U[p],b=U[n],N=Math.max(24,n*12),
     for(let r=1;r<=p;r++)for(let j=p;j>=r;j--){const den=U[k+1+j-r]-U[k-p+j],al=den?(u-U[k-p+j])/den:0;for(let c=0;c<3;c++)d[j][c]=(1-al)*d[j-1][c]+al*d[j][c]}
     out.push([d[p][0]/d[p][2],d[p][1]/d[p][2]])}
   return out}
+// Cross-section of a mesh at each layer: outline length P[i] (mm) and area A[i] (mm²).
+function sliceLayers(p,s,lh){
+  let zmin=Infinity,zmax=-Infinity;for(let i=2;i<p.length;i+=3){const z=p[i]*s;if(z<zmin)zmin=z;if(z>zmax)zmax=z}
+  const n=Math.max(1,Math.ceil((zmax-zmin)/lh-1e-6)),P=new Float64Array(n),A=new Float64Array(n),v=[[0,0,0],[0,0,0],[0,0,0]];
+  for(let t=0;t<p.length;t+=9){
+    for(let k=0;k<3;k++){v[k][0]=p[t+k*3]*s;v[k][1]=p[t+k*3+1]*s;v[k][2]=p[t+k*3+2]*s-zmin}
+    const ux=v[1][0]-v[0][0],uy=v[1][1]-v[0][1],uz=v[1][2]-v[0][2],wx=v[2][0]-v[0][0],wy=v[2][1]-v[0][1],wz=v[2][2]-v[0][2];
+    const dx=-(uz*wx-ux*wz),dy=uy*wz-uz*wy; // outward normal turned a quarter: the outline's direction
+    const lo=Math.min(v[0][2],v[1][2],v[2][2]),hi=Math.max(v[0][2],v[1][2],v[2][2]);
+    for(let i=Math.max(0,Math.ceil(lo/lh-.5));i<n;i++){const z=(i+.5)*lh;if(z>=hi)break;if(z<=lo)continue;
+      let ax=NaN,ay=0,bx=0,by=0;
+      for(const [a,b] of [[0,1],[1,2],[2,0]]){const za=v[a][2],zb=v[b][2];if((za-z)*(zb-z)<0){const f=(z-za)/(zb-za),x=v[a][0]+(v[b][0]-v[a][0])*f,y=v[a][1]+(v[b][1]-v[a][1])*f;
+        if(Number.isNaN(ax)){ax=x;ay=y}else{bx=x;by=y}}}
+      if(Number.isNaN(ax))continue;
+      if((bx-ax)*dx+(by-ay)*dy<0){const tx=ax,ty=ay;ax=bx;ay=by;bx=tx;by=ty}
+      P[i]+=Math.hypot(bx-ax,by-ay);A[i]+=.5*(ax*by-bx*ay)}}
+  return {P,A};
+}
+// Print time (s) and plastic volume (mm³) from the layers: walls, top/bottom skin, bridges and infill at the
+// slicer's speeds, capped by the hot end's flow, with the minimum time per layer for cooling. See config/pricing.js.
+function layerEstimate(L,P,A,lh,dens){
+  const n=A.length,LW=L.lineWidth,S=L.speeds,F=L.factors,vmax=L.maxFlow/(lh*LW),cap=v=>Math.min(v,vmax);
+  const kt=Math.max(L.topLayers,Math.ceil(L.topThickness/lh-1e-9)),kb=L.bottomLayers;let sec=0,vol=0;
+  for(let i=0;i<n;i++){
+    const band=Math.min(A[i],P[i]*L.walls*LW),rest=Math.max(0,A[i]-band);
+    let up=Infinity,dn=Infinity;for(let j=i+1;j<=Math.min(n-1,i+kt);j++)up=Math.min(up,A[j]);for(let j=Math.max(0,i-kb);j<i;j++)dn=Math.min(dn,A[j]);
+    const top=i+kt>=n?rest:Math.max(0,A[i]-up),bot=i<kb?rest:Math.max(0,A[i]-dn),skin=Math.min(rest,Math.max(top,bot)),inf=rest-skin;
+    const expo=Math.min(skin,i===n-1?A[i]:Math.max(0,A[i]-A[i+1]));
+    let br=0;if(i>=1&&P[i]>0){const d=A[i]-A[i-1];if(d>0&&d/P[i]>1)br=Math.min(skin,d)}
+    const sk=Math.max(0,skin-expo-br);
+    const t=i===0?F.walls*P[i]*L.walls/S.firstLayer+F.top*(skin+inf)/L.firstLineWidth/S.firstLayerInfill
+      :F.walls*P[i]*(1/cap(S.outerWall)+1/cap(S.innerWall))+F.skin*sk/LW/cap(S.solid)+F.infill*inf*dens/LW/cap(S.sparse)+F.top*expo/LW/cap(S.top)+F.bridge*br/LW/S.bridge;
+    sec+=Math.max(L.minLayerTime,t+L.perLayer);vol+=(band+skin+inf*dens)*lh}
+  return {sec:sec+L.fixed,vol};
+}
 function parseDXF(txt){
   const L=txt.split(/\r?\n/),P=[];for(let i=0;i+1<L.length;i+=2)P.push([parseInt(L[i]),L[i+1].trim()]);
   let ins=0;for(let i=0;i<P.length-1;i++)if(P[i][1]==="$INSUNITS"){ins=parseInt(P[i+1][1]);break}
@@ -1779,8 +1814,11 @@ function estimate(){
     if(cfg.kind==="fdm"){
       const shellT=cfg.wall||cfg.nozzle*2.5,shell=Math.min(V,Ar*shellT);
       const inner=Math.max(0,V-shell),ext=(shell+inner*E.infill)*(1+E.sup);
-      const g1=ext/1000*M.d,flow=cfg.flow*Math.pow(E.lh/cfg.lh,.8),layers=dims[2]/E.lh;
-      const sec1=ext/flow+layers*(cfg.spl||1.5);
+      const flow=cfg.flow*Math.pow(E.lh/cfg.lh,.8),layers=dims[2]/E.lh;
+      let g1=ext/1000*M.d,sec1=ext/flow+layers*(cfg.spl||1.5);
+      if(cfg.lm&&D.tris){ // layer-by-layer estimate, like a slicer (printers with a layerModel in config)
+        const key=s+"|"+E.lh;D.layerCache=D.layerCache||{};const SL=D.layerCache[key]||(D.layerCache[key]=sliceLayers(D.tris,s,E.lh));
+        const le=layerEstimate(cfg.lm,SL.P,SL.A,E.lh,E.infill);sec1=le.sec*(1+E.sup);g1=le.vol*(1+E.sup)/1000*M.d}
       let hrs;
       if(cfg.heads){const batches=Math.ceil(c/cfg.heads);hrs=(sec1*batches+600)/3600;R.run=sec1*batches/3600;
         if(c>1){R.fits=dims[0]<=cfg.tile&&dims[1]<=cfg.tile&&dims[2]<=cfg.env[2];R.fitMsg=R.fits?`${Math.min(c,4)} heads print together, one copy per 410 mm tile`:"Too big for one 410 mm tile. Multi-head copies need one tile each"}
@@ -1790,7 +1828,7 @@ function estimate(){
       R.hours=hrs;R.grams=g1*c;
       // old pricing: R.lines.push({l:`${E.mat} filament`,d:`${fmtG(R.grams)} × ${fmtR(M.r*1000)}/kg`,a:R.grams*M.r});
       R.extra=`${Math.round(E.infill*100)}% infill · ${E.lh} mm layers · ${Math.round(layers)} layers`;
-      R.notes.push("Time is from extruded volume at a typical flow rate for this machine. Your slicer gives the exact figure.");
+      R.notes.push(cfg.lm?"Time and weight are worked out layer by layer, the way a slicer plans the print. Your slicer gives the exact figure.":"Time is from extruded volume at a typical flow rate for this machine. Your slicer gives the exact figure.");
     }
     if(cfg.kind==="resin"){
       const Vp=E.hollow?Math.min(V,Ar*2):V,g1=Vp*1.12/1000*M.d;
@@ -1847,7 +1885,8 @@ function estimate(){
         R.extra=`${(len/1000).toFixed(2)} m of cut at ${Math.round(v)} mm/min · ${D.contours} pierces`;
         if(E.mat==="Glass")R.notes.push("Annealed glass only. Tempered glass shatters on the waterjet.")}
     } else {
-      const area=len*t,cut=area/cfg.rate[E.mat],thread=D.contours*(cfg.thread??3),run=(cut+thread)*c,wire=cut*c*8;
+      // Until Dec 2026: cut = len × t ÷ rate.
+      const area=len*t,ex=(cfg.tx&&cfg.tx[E.mat])??1,cut=len*Math.pow(t,ex)*Math.pow(10,1-ex)/cfg.rate[E.mat]*(E.inside?(cfg.insideF||1.12):1),thread=D.contours*(cfg.thread??3),run=(cut+thread)*c,wire=cut*c*8;
       R.hours=(30+run)/60;R.run=run/60;
       R.fits=fitsBox([sw,sh],cfg.env.slice(0,2))&&t<=cfg.env[2];R.fitMsg=R.fits?"Fits the table":t>200?"Job height over 200 mm":"Bigger than 300 × 400 mm travel";
       // old pricing: R.lines.push({l:`${E.mat} blank`,d:`${sw} × ${sh} × ${t} mm · ${fmtG(sheetG)} × ${fmtR(M.r*1000)}/kg`,a:sheetG*M.r});
@@ -1913,6 +1952,7 @@ function renderCostForm(){
     <div class="field"><span class="flabel">Hollow it</span><div class="seg" id="eHol"><button data-v="1" class="${E.hollow?"on":""}">Yes</button><button data-v="0" class="${E.hollow?"":"on"}">Solid</button></div></div>
    </div>`:""}
    ${NEEDS[kind]==="dxf"?`<div class="field"><label for="eT">Material thickness (mm)</label><input type="number" id="eT" min="0.5" max="${cfg.env[2]}" step="0.5" value="${E.t}"></div>`:""}
+   ${kind==="edm"?`<label class="gstchk"><input type="checkbox" id="eIn" ${E.inside?"checked":""}><span>The cut starts inside the plate<small>A hole or window cut out of the middle needs a start hole and threading, about ${Math.round(((cfg.insideF||1.12)-1)*100)}% more time.</small></span></label>`:""}
    <div class="field"><label for="eCopies">Copies</label><input type="number" id="eCopies" min="1" max="200" step="1" value="${E.copies}"></div>
   `;
   const re=()=>updateEstimate();
@@ -1925,6 +1965,7 @@ function renderCostForm(){
   const smp=$("#eSample");if(smp)smp.onclick=()=>{loadSample();renderCostForm();updateEstimate()};
   $("#eUser").onclick=e=>{const b=e.target.closest("button");if(!b)return;E.user=b.dataset.v;E.userSet=true;$("#eUser").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));re()};
   $("#eGst").onchange=e=>{E.gst=e.target.checked;re()};
+  const ein=$("#eIn");if(ein)ein.onchange=e=>{E.inside=e.target.checked;re()};
   $("#eMat").onchange=e=>{E.mat=e.target.value;re()};
   $("#eUnits").onchange=e=>{E.units=+e.target.value;re()};
   const inf=$("#eInfill");if(inf)inf.oninput=e=>{E.infill=+e.target.value/100;$("#eInfV").textContent=e.target.value+"%";re()};
@@ -2103,6 +2144,7 @@ function snapshotJob(link,note){
   if(cfg.kind==="fdm")set.push(["Infill",Math.round(E.infill*100)+"%"],["Layer height",E.lh+" mm"],["Supports",{0:"None",0.1:"Some",0.25:"Lots"}[E.sup]]);
   if(cfg.kind==="resin")set.push(["Layer height",Math.round(E.lh*1000)+" µm"],["Hollow",E.hollow?"Yes, 2 mm wall":"Solid"]);
   if(NEEDS[cfg.kind]==="dxf")set.push(["Thickness",E.t+" mm"]);
+  if(cfg.kind==="edm")set.push(["Cut starts inside the plate",E.inside?"Yes":"No"]);
   let img="";
   try{if(EV){EV.r.render(EV.sc,EV.cam);const c=document.createElement("canvas"),src=EV.r.domElement,w=480,h=Math.round(w*src.height/src.width);
     c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#0B1322";x.fillRect(0,0,w,h);x.drawImage(src,0,0,w,h);img=c.toDataURL("image/jpeg",.75)}}catch(e){}
