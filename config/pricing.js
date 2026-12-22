@@ -131,6 +131,7 @@ window.COMET_PRICING = {
     "Delrin (POM)": { pricePerKg: 600, density: 1.41 },
     "Cast iron": { pricePerKg: 120, density: 7.2 },
     "Titanium (Ti-6Al-4V)": { pricePerKg: 4000, density: 4.43 },
+    "Tungsten": { pricePerKg: 0, density: 19.3 },
     "Cast acrylic": { pricePerKg: 350, density: 1.19 },
     "Plywood": { pricePerKg: 80, density: 0.6 },
     "MDF": { pricePerKg: 50, density: 0.75 },
@@ -171,48 +172,58 @@ window.COMET_PRICING = {
       kind: "fdm",
       capacity: [256, 256, 256],   // build volume X × Y × Z (mm)
       materials: ["PLA", "PETG", "TPU", "PVA"],
-      flowRate: 9,          // mm³ of plastic per second at the default layer height
+      flowRate: 18.5,          // mm³ of plastic per second at the default layer height (before tuning: 9)
       nozzle: 0.4,          // nozzle size in mm
       layerHeights: [0.12, 0.2, 0.28],   // choices offered, mm
       defaultLayerHeight: 0.2,
+      wallThickness: 0.88,   // mm of solid wall and skin the slicer adds around the part
+      secondsPerLayer: 5.5,  // extra seconds per layer (travel, slow outer wall, layer change)
     },
     core: {   // P-02 · Prusa Core One+
       kind: "fdm",
       capacity: [250, 220, 270],   // build volume X × Y × Z (mm)
       materials: ["PLA", "PETG", "ASA", "ABS", "PC", "PA nylon", "PLA-CF"],
-      flowRate: 8,          // mm³ of plastic per second at the default layer height
+      flowRate: 13.5,          // mm³ of plastic per second at the default layer height. Not measured yet: XL values (before tuning: 8)
       nozzle: 0.4,          // nozzle size in mm
       layerHeights: [0.1, 0.2, 0.3],   // choices offered, mm
       defaultLayerHeight: 0.2,
+      wallThickness: 0.94,   // mm of solid wall and skin the slicer adds around the part (not measured yet: XL values)
+      secondsPerLayer: 5.5,  // extra seconds per layer (travel, slow outer wall, layer change)
     },
     xl: {   // P-03 · Prusa XL
       kind: "fdm",
       capacity: [360, 360, 360],   // build volume X × Y × Z (mm)
       materials: ["PLA", "PETG", "ASA", "PC", "PA nylon", "PVA"],
-      flowRate: 9,          // mm³ of plastic per second at the default layer height
+      flowRate: 13.5,          // mm³ of plastic per second at the default layer height (before tuning: 9)
       nozzle: 0.4,          // nozzle size in mm
       layerHeights: [0.1, 0.2, 0.3],   // choices offered, mm
       defaultLayerHeight: 0.2,
+      wallThickness: 0.94,   // mm of solid wall and skin the slicer adds around the part
+      secondsPerLayer: 5.5,  // extra seconds per layer (travel, slow outer wall, layer change)
     },
     giga: {   // P-04 · ELEGOO OrangeStorm Giga
       kind: "fdm",
       capacity: [800, 800, 1000],   // build volume X × Y × Z (mm)
       materials: ["PLA", "PETG", "TPU"],
-      flowRate: 20,          // mm³ of plastic per second at the default layer height
+      flowRate: 29.5,          // mm³ of plastic per second at the default layer height (before tuning: 20)
       nozzle: 0.6,          // nozzle size in mm
       layerHeights: [0.2, 0.3, 0.4],   // choices offered, mm
       defaultLayerHeight: 0.3,
       heads: 4,            // print heads that can run copies at once
       tileSize: 410,       // mm of bed per head
+      wallThickness: 0.82,   // mm of solid wall and skin the slicer adds around the part
+      secondsPerLayer: 7.25,  // extra seconds per layer (travel, slow outer wall, layer change)
     },
     garuda: {   // P-05 · Garuda3D GF500
       kind: "fdm",
       capacity: [500, 500, 500],   // build volume X × Y × Z (mm)
       materials: ["PLA pellets", "ABS pellets", "PETG pellets", "HIPS pellets", "PPGF pellets", "PPCF pellets"],
-      flowRate: 35,          // mm³ of plastic per second at the default layer height
+      flowRate: 35,          // mm³ of plastic per second at the default layer height. Not measured yet (before tuning: 35)
       nozzle: 1,          // nozzle size in mm
       layerHeights: [0.5, 0.8],   // choices offered, mm
       defaultLayerHeight: 0.5,
+      wallThickness: 2.2,   // mm of solid wall and skin the slicer adds around the part (not measured yet)
+      secondsPerLayer: 5.5,  // extra seconds per layer (travel, slow outer wall, layer change)
     },
     saturn: {   // P-06 · ELEGOO Saturn 4 Ultra 16K
       kind: "resin",
@@ -236,9 +247,9 @@ window.COMET_PRICING = {
       // Only the materials the XTRON 544 SOP lists. Steel and titanium need staff-approved cutting data.
       materials: ["Aluminium 6061", "Cast iron", "Mild steel", "Titanium (Ti-6Al-4V)"],
       roughingRate: {   // cm³ of material removed per minute
-        "Aluminium 6061": 6,
+        "Aluminium 6061": 60,
         "Cast iron": 3,
-        "Mild steel": 2,
+        "Mild steel": 23.5,
         "Titanium (Ti-6Al-4V)": 0.8,
       },
       finishingRate: {   // mm² of surface finished per minute
@@ -254,7 +265,7 @@ window.COMET_PRICING = {
       materials: ["Aluminium 6061", "Brass", "Mild steel", "Delrin (POM)"],
       roughingRate: {   // cm³ of material removed per minute
         "Aluminium 6061": 15,
-        "Brass": 10,
+        "Brass": 34,
         "Mild steel": 5,
         "Delrin (POM)": 20,
       },
@@ -270,7 +281,7 @@ window.COMET_PRICING = {
       capacity: [900, 600, 25],   // bed X × Y, max thickness (mm)
       materials: ["Cast acrylic", "Plywood", "MDF", "HDPE", "Aluminium 6061"],
       feedRate: {   // mm per minute
-        "Cast acrylic": 1500,
+        "Cast acrylic": 270,
         "Plywood": 2000,
         "MDF": 2500,
         "HDPE": 1800,
@@ -309,31 +320,44 @@ window.COMET_PRICING = {
     waterjet: {   // M-03 · Waterjet cutter
       kind: "sheet",
       capacity: [304, 304, 25],   // bed X × Y, max thickness (mm)
-      materials: ["Aluminium 6061", "Mild steel", "Stainless steel", "Brass", "Cast acrylic", "Glass", "Granite", "Carbon fibre sheet"],
-      speedAt6mm: {   // cutting speed in 6 mm stock, mm per minute (thicker is slower)
-        "Aluminium 6061": 300,
-        "Mild steel": 140,
-        "Stainless steel": 120,
-        "Brass": 190,
-        "Cast acrylic": 900,
-        "Glass": 500,
-        "Granite": 300,
-        "Carbon fibre sheet": 400,
+      materials: ["Aluminium 6061", "Mild steel", "Stainless steel", "Titanium (Ti-6Al-4V)", "Tool steel (D2)", "Brass", "Cast acrylic", "Glass", "Granite", "Carbon fibre sheet"],
+      speedAt6mm: {   // cutting speed in 6 mm stock, mm per minute (thicker is slower), high-quality finish
+        // Tuned 22 Dec 2026 to the lab's timed cuts (mild steel, aluminium, titanium/tool steel,
+        // composite, granite). Stainless, brass, acrylic and glass are scaled guesses until timed.
+        // Before tuning: Al 300, mild steel 140, stainless 120, brass 190, acrylic 900, glass 500, granite 300, carbon fibre 400
+        "Aluminium 6061": 60,
+        "Mild steel": 23.5,
+        "Stainless steel": 20,
+        "Brass": 34,
+        "Cast acrylic": 270,
+        "Glass": 150,
+        "Granite": 47.5,
+        "Carbon fibre sheet": 180,
+        "Titanium (Ti-6Al-4V)": 19,
+        "Tool steel (D2)": 19,
       },
+      pierceSeconds: 10,      // per outline: pierce and lead-in, plus
+      pierceSecondsPerMm: 5,  // seconds per mm of thickness (before tuning: 4 + 1.2 per mm)
       defaultThickness: 6,   // mm
     },
     edm: {   // M-06 · Wire EDM
       kind: "edm",
       capacity: [300, 400, 200],   // travel X × Y, max job height (mm)
-      materials: ["Tool steel (D2)", "Mild steel", "Stainless steel", "Aluminium 6061", "Copper", "Brass"],
-      cutRate: {   // mm² of cut face per minute
-        "Tool steel (D2)": 45,
-        "Mild steel": 60,
-        "Stainless steel": 50,
-        "Aluminium 6061": 120,
-        "Copper": 40,
-        "Brass": 70,
+      materials: ["Tool steel (D2)", "Mild steel", "Stainless steel", "Aluminium 6061", "Copper", "Brass", "Titanium (Ti-6Al-4V)", "Tungsten"],
+      cutRate: {   // mm² of cut face per minute (cut length × thickness)
+        // Tuned 22 Dec 2026 to the lab's timed cuts (mild steel, aluminium, titanium/tungsten).
+        // Tool steel, stainless, copper and brass are scaled guesses until timed.
+        // Before tuning: D2 45, mild steel 60, stainless 50, aluminium 120, copper 40, brass 70
+        "Tool steel (D2)": 14.3,
+        "Mild steel": 19,
+        "Stainless steel": 15.8,
+        "Aluminium 6061": 28,
+        "Copper": 12.7,
+        "Brass": 22,
+        "Titanium (Ti-6Al-4V)": 12.75,
+        "Tungsten": 12.75,
       },
+      minutesPerOutline: 4.5,   // threading and start per outline (before tuning: 3)
       defaultThickness: 20,   // mm
     },
   },
