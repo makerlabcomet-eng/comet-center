@@ -450,7 +450,7 @@ window.COMET_MACHINES = {
         "Volume": "800 × 800 × 1000 mm (640 L)",
         "Platform": "820 × 820 mm, 4 × 410 mm PEI tiles",
         "Bed": "Up to 100 °C, all four in 17 min",
-        "Nozzle": "0.6 mm, up to 300 °C",
+        "Nozzle": "0.4 mm, up to 300 °C",
         "Heads": "1 fitted, up to 4 on one X rail",
         "Speed": "300 mm/s max, 150 mm/s in practice",
         "Power": "1,530 W, +100 W per extra head",
@@ -472,7 +472,7 @@ window.COMET_MACHINES = {
       steps: [
         "Book the bed on the calendar. Big jobs run for a day or more.",
         "Model to fit one 410 mm tile, or fill all four.",
-        "Slice in ELEGOO Cura with the 0.6 mm profile. One copy per head, per tile.",
+        "Slice in ELEGOO Cura with the 0.4 mm profile. One copy per head, per tile.",
         "Check every reel. Each head needs enough for the whole job.",
         "Two people to a tile when placing or lifting plates.",
         "Watch layer one on every tile. A tall failure costs a spool.",

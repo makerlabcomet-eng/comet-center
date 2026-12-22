@@ -206,7 +206,7 @@ window.COMET_PRICING = {
       capacity: [800, 800, 1000],   // build volume X × Y × Z (mm)
       materials: ["PLA", "PETG", "TPU"],
       flowRate: 29.5,          // mm³ of plastic per second at the default layer height (before tuning: 20)
-      nozzle: 0.6,          // nozzle size in mm
+      nozzle: 0.4,          // nozzle size in mm (was 0.6; the lab confirmed 0.4, 22 Dec 2026)
       layerHeights: [0.2, 0.3, 0.4],   // choices offered, mm
       defaultLayerHeight: 0.3,
       heads: 4,            // print heads that can run copies at once
