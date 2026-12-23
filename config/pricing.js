@@ -195,23 +195,23 @@ window.COMET_PRICING = {
       kind: "fdm",
       capacity: [250, 220, 270],   // build volume X × Y × Z (mm)
       materials: ["PLA", "PETG", "ASA", "ABS", "PC", "PA nylon", "PLA-CF"],
-      flowRate: 13.5,          // mm³ of plastic per second at the default layer height. Not measured yet: XL values (before tuning: 8)
+      flowRate: 10.25,          // mm³ of plastic per second at the default layer height. Not measured yet: XL values (first tuning 13.5, before tuning 8)
       nozzle: 0.4,          // nozzle size in mm
       layerHeights: [0.1, 0.2, 0.3],   // choices offered, mm
       defaultLayerHeight: 0.2,
       wallThickness: 0.94,   // mm of solid wall and skin the slicer adds around the part (not measured yet: XL values)
-      secondsPerLayer: 5.5,  // extra seconds per layer (travel, slow outer wall, layer change)
+      secondsPerLayer: 5.1,  // extra seconds per layer (travel, slow outer wall, layer change)
     },
     xl: {   // P-03 · Prusa XL
       kind: "fdm",
       capacity: [360, 360, 360],   // build volume X × Y × Z (mm)
       materials: ["PLA", "PETG", "ASA", "PC", "PA nylon", "PVA"],
-      flowRate: 13.5,          // mm³ of plastic per second at the default layer height (before tuning: 9)
+      flowRate: 10.25,          // mm³ of plastic per second at the default layer height (22 Dec: refitted with a 2.25 kg PrusaSlicer part; first tuning 13.5, before tuning 9)
       nozzle: 0.4,          // nozzle size in mm
       layerHeights: [0.1, 0.2, 0.3],   // choices offered, mm
       defaultLayerHeight: 0.2,
       wallThickness: 0.94,   // mm of solid wall and skin the slicer adds around the part
-      secondsPerLayer: 5.5,  // extra seconds per layer (travel, slow outer wall, layer change)
+      secondsPerLayer: 5.1,  // extra seconds per layer (travel, slow outer wall, layer change)
     },
     giga: {   // P-04 · ELEGOO OrangeStorm Giga
       kind: "fdm",
