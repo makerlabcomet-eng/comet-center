@@ -212,6 +212,20 @@ window.COMET_PRICING = {
       defaultLayerHeight: 0.2,
       wallThickness: 0.94,   // mm of solid wall and skin the slicer adds around the part
       secondsPerLayer: 5.1,  // extra seconds per layer (travel, slow outer wall, layer change)
+      // Layer-by-layer model, tuned 23 Dec 2026 to PrusaSlicer 2.9.6 (XL 5T IS 0.4, 0.20mm SPEED, Generic PLA)
+      // on 69 parts from 20 mm to 300 mm. Replaces flowRate / wallThickness / secondsPerLayer above.
+      layerModel: {
+        lineWidth: 0.45, firstLineWidth: 0.5, walls: 2,
+        topLayers: 5, topThickness: 0.7, bottomLayers: 3, bottomThickness: 0.5,
+        maxFlow: 15,          // mm³/s (Generic PLA on the XL)
+        minLayerTime: 10,     // s: small layers are slowed down to cool
+        speeds: { outerWall: 170, innerWall: 170, solid: 200, sparse: 200, top: 100, bridge: 50, firstLayer: 40, firstLayerInfill: 100 },  // mm/s
+        accel: { sparse: 4000, solid: 4000, top: 1500, bridge: 1500 },   // mm/s², so short infill lines in thin walls take longer
+        lineFactor: 3,        // typical infill line length = 3 × area ÷ outline length
+        factors: { walls: 1.3, skin: 1.11, infill: 1.04, top: 1.34, bridge: 2.74 },
+        perLayer: 2.43,       // s per layer: layer change, travel, retraction
+        fixed: 179,           // s per print (start-up: probing, purge)
+      },
     },
     giga: {   // P-04 · ELEGOO OrangeStorm Giga
       kind: "fdm",

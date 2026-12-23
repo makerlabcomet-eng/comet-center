@@ -1660,16 +1660,19 @@ function sliceLayers(p,s,lh){
 // slicer's speeds, capped by the hot end's flow, with the minimum time per layer for cooling. See config/pricing.js.
 function layerEstimate(L,P,A,lh,dens){
   const n=A.length,LW=L.lineWidth,S=L.speeds,F=L.factors,vmax=L.maxFlow/(lh*LW),cap=v=>Math.min(v,vmax);
-  const kt=Math.max(L.topLayers,Math.ceil(L.topThickness/lh-1e-9)),kb=L.bottomLayers;let sec=0,vol=0;
+  const kt=Math.max(L.topLayers,Math.ceil(L.topThickness/lh-1e-9)),kb=Math.max(L.bottomLayers,Math.ceil((L.bottomThickness||0)/lh-1e-9));let sec=0,vol=0;
   for(let i=0;i<n;i++){
     const band=Math.min(A[i],P[i]*L.walls*LW),rest=Math.max(0,A[i]-band);
     let up=Infinity,dn=Infinity;for(let j=i+1;j<=Math.min(n-1,i+kt);j++)up=Math.min(up,A[j]);for(let j=Math.max(0,i-kb);j<i;j++)dn=Math.min(dn,A[j]);
     const top=i+kt>=n?rest:Math.max(0,A[i]-up),bot=i<kb?rest:Math.max(0,A[i]-dn),skin=Math.min(rest,Math.max(top,bot)),inf=rest-skin;
     const expo=Math.min(skin,i===n-1?A[i]:Math.max(0,A[i]-A[i+1]));
     let br=0;if(i>=1&&P[i]>0){const d=A[i]-A[i-1];if(d>0&&d/P[i]>1)br=Math.min(skin,d)}
-    const sk=Math.max(0,skin-expo-br);
+    const sk=Math.max(0,skin-expo-br),Ac=L.accel;
+    // Time to fill an area with lines. With accel set, short lines (narrow walls) also pay for speeding up and braking.
+    const ln=Ac&&P[i]>0?Math.max(1,(L.lineFactor||3)*rest/P[i]):0;
+    const fillT=(area,v,a)=>{if(area<=0)return 0;if(!Ac)return area/LW/v;const N=area/LW/ln;return N*(ln>=v*v/a?ln/v+v/a:2*Math.sqrt(ln/a))};
     const t=i===0?F.walls*P[i]*L.walls/S.firstLayer+F.top*(skin+inf)/L.firstLineWidth/S.firstLayerInfill
-      :F.walls*P[i]*(1/cap(S.outerWall)+1/cap(S.innerWall))+F.skin*sk/LW/cap(S.solid)+F.infill*inf*dens/LW/cap(S.sparse)+F.top*expo/LW/cap(S.top)+F.bridge*br/LW/S.bridge;
+      :F.walls*P[i]*(1/cap(S.outerWall)+1/cap(S.innerWall))+F.skin*fillT(sk,cap(S.solid),Ac&&Ac.solid)+F.infill*fillT(inf*dens,cap(S.sparse),Ac&&Ac.sparse)+F.top*fillT(expo,cap(S.top),Ac&&Ac.top)+F.bridge*fillT(br,S.bridge,Ac&&Ac.bridge);
     sec+=Math.max(L.minLayerTime,t+L.perLayer);vol+=(band+skin+inf*dens)*lh}
   return {sec:sec+L.fixed,vol};
 }
