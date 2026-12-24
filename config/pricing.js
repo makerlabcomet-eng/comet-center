@@ -195,12 +195,26 @@ window.COMET_PRICING = {
       kind: "fdm",
       capacity: [250, 220, 270],   // build volume X × Y × Z (mm)
       materials: ["PLA", "PETG", "ASA", "ABS", "PC", "PA nylon", "PLA-CF"],
-      flowRate: 10.25,          // mm³ of plastic per second at the default layer height. Not measured yet: XL values (first tuning 13.5, before tuning 8)
+      flowRate: 10.25,          // mm³ of plastic per second at the default layer height. Only used if layerModel is removed (XL values)
       nozzle: 0.4,          // nozzle size in mm
       layerHeights: [0.1, 0.2, 0.3],   // choices offered, mm
       defaultLayerHeight: 0.2,
-      wallThickness: 0.94,   // mm of solid wall and skin the slicer adds around the part (not measured yet: XL values)
+      wallThickness: 0.94,   // mm of solid wall and skin the slicer adds around the part (XL values, see flowRate)
       secondsPerLayer: 5.1,  // extra seconds per layer (travel, slow outer wall, layer change)
+      // Layer-by-layer model, tuned 24 Dec 2026 to PrusaSlicer 2.9.6 (CORE One HF0.4, 0.20mm BALANCED, Generic PLA)
+      // on 66 parts. Replaces flowRate / wallThickness / secondsPerLayer above.
+      layerModel: {
+        lineWidth: 0.45, firstLineWidth: 0.5, walls: 2,
+        topLayers: 5, topThickness: 0.7, bottomLayers: 3, bottomThickness: 0.5,
+        maxFlow: 21,          // mm³/s (Generic PLA, HF nozzle)
+        minLayerTime: 8,      // s: small layers are slowed down to cool
+        speeds: { outerWall: 200, innerWall: 150, solid: 150, sparse: 150, top: 100, bridge: 50, firstLayer: 45, firstLayerInfill: 100 },  // mm/s
+        accel: { sparse: 5000, solid: 5000, top: 2000, bridge: 1500 },   // mm/s²
+        lineFactor: 2,        // typical infill line length = 2 × area ÷ outline length
+        factors: { walls: 1.09, skin: 1.19, infill: 1.09, top: 1.32, bridge: 2.13 },
+        perLayer: 2.04,       // s per layer: layer change, travel, retraction
+        fixed: 79,            // s per print
+      },
     },
     xl: {   // P-03 · Prusa XL
       kind: "fdm",
