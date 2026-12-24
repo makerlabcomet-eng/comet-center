@@ -247,12 +247,27 @@ window.COMET_PRICING = {
       materials: ["PLA", "PETG", "TPU"],
       flowRate: 29.5,          // mm³ of plastic per second at the default layer height (before tuning: 20)
       nozzle: 0.4,          // nozzle size in mm (was 0.6; the lab confirmed 0.4, 22 Dec 2026)
-      layerHeights: [0.2, 0.3, 0.4],   // choices offered, mm
-      defaultLayerHeight: 0.3,
+      layerHeights: [0.16, 0.2, 0.24, 0.28],   // choices offered, mm (0.4 mm nozzle; was 0.2 / 0.3 / 0.4 for a 0.6 nozzle)
+      defaultLayerHeight: 0.2,
       heads: 4,            // print heads that can run copies at once
       tileSize: 410,       // mm of bed per head
       wallThickness: 0.82,   // mm of solid wall and skin the slicer adds around the part
       secondsPerLayer: 7.25,  // extra seconds per layer (travel, slow outer wall, layer change)
+      // Layer-by-layer model, tuned 24 Dec 2026 to ElegooSlicer (OrangeStorm Giga 0.4 nozzle, 0.20mm Standard,
+      // Elegoo PLA) on 71 parts from 20 mm to 300 mm. Replaces flowRate / wallThickness / secondsPerLayer above.
+      layerModel: {
+        lineWidth: 0.45, firstLineWidth: 0.5, walls: 2,
+        topLayers: 5, topThickness: 1.0, bottomLayers: 4, bottomThickness: 0.8,
+        maxFlow: 30,          // mm³/s (Elegoo PLA)
+        minLayerTime: 8,      // s: small layers are slowed down to cool
+        speeds: { outerWall: 160, innerWall: 200, solid: 250, sparse: 200, top: 200, bridge: 50, firstLayer: 50, firstLayerInfill: 105 },  // mm/s
+        accel: { sparse: 3000, solid: 3000, top: 2000, bridge: 3000 },   // mm/s²
+        lineFactor: 2,        // typical infill line length = 2 × area ÷ outline length
+        infillExponent: 1.2,  // cubic infill: time grows a little faster than the infill %
+        factors: { walls: 1.0, skin: 0.86, infill: 0.87, top: 1.87, bridge: 3.59 },
+        perLayer: 4.12,       // s per layer: layer change, travel, retraction
+        fixed: 148.74,          // s per print
+      },
     },
     garuda: {   // P-05 · Garuda3D GF500
       kind: "fdm",

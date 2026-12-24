@@ -1672,7 +1672,7 @@ function layerEstimate(L,P,A,lh,dens){
     const ln=Ac&&P[i]>0?Math.max(1,(L.lineFactor||3)*rest/P[i]):0;
     const fillT=(area,v,a)=>{if(area<=0)return 0;if(!Ac)return area/LW/v;const N=area/LW/ln;return N*(ln>=v*v/a?ln/v+v/a:2*Math.sqrt(ln/a))};
     const t=i===0?F.walls*P[i]*L.walls/S.firstLayer+F.top*(skin+inf)/L.firstLineWidth/S.firstLayerInfill
-      :F.walls*P[i]*(1/cap(S.outerWall)+1/cap(S.innerWall))+F.skin*fillT(sk,cap(S.solid),Ac&&Ac.solid)+F.infill*fillT(inf*dens,cap(S.sparse),Ac&&Ac.sparse)+F.top*fillT(expo,cap(S.top),Ac&&Ac.top)+F.bridge*fillT(br,S.bridge,Ac&&Ac.bridge);
+      :F.walls*P[i]*(1/cap(S.outerWall)+1/cap(S.innerWall))+F.skin*fillT(sk,cap(S.solid),Ac&&Ac.solid)+F.infill*fillT(inf*(L.infillExponent?Math.pow(dens,L.infillExponent)*Math.pow(.15,1-L.infillExponent):dens),cap(S.sparse),Ac&&Ac.sparse)+F.top*fillT(expo,cap(S.top),Ac&&Ac.top)+F.bridge*fillT(br,S.bridge,Ac&&Ac.bridge);
     sec+=Math.max(L.minLayerTime,t+L.perLayer);vol+=(band+skin+inf*dens)*lh}
   return {sec:sec+L.fixed,vol};
 }
