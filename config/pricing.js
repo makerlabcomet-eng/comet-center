@@ -194,9 +194,10 @@ window.COMET_PRICING = {
         maxFlow: 21,          // mm³/s the hot end can melt (Bambu PLA Basic)
         minLayerTime: 6,      // s: small layers are slowed down to cool
         speeds: { outerWall: 200, innerWall: 300, solid: 250, sparse: 270, top: 200, bridge: 50, firstLayer: 50, firstLayerInfill: 105 },  // mm/s
-        factors: { walls: 1.4, skin: 1.44, infill: 0.98, top: 1.54, bridge: 2.68 },   // real time ÷ ideal time (acceleration, travel)
+        overhangSpeeds: [50, 30, 10, 10],   // mm/s for walls stepping out 25-50%, 50-75%, 75-100%, over 100% of a line (Bambu Studio overhang speeds: 2/4 50, 3/4 30, 4/4 and totally 10)
+        factors: { walls: 1.4, skin: 1.44, infill: 0.98, top: 1.54, bridge: 2.68, overhang: 0.6 },   // real time ÷ ideal time (acceleration, travel)
         perLayer: 3.62,       // s per layer: layer change, travel, retraction
-        fixed: 88,            // s per print
+        fixed: 73,            // s per print
       },
     },
     core: {   // P-02 · Prusa Core One+
@@ -227,9 +228,10 @@ window.COMET_PRICING = {
         speeds: { outerWall: 200, innerWall: 150, solid: 150, sparse: 150, top: 100, bridge: 50, firstLayer: 45, firstLayerInfill: 100 },  // mm/s
         accel: { sparse: 5000, solid: 5000, top: 2000, bridge: 1500 },   // mm/s²
         lineFactor: 2,        // typical infill line length = 2 × area ÷ outline length
-        factors: { walls: 1.09, skin: 1.19, infill: 1.09, top: 1.32, bridge: 2.13 },
+        overhangSpeeds: [140, 50, 25, 15],   // mm/s for walls stepping out 25-50%, 50-75%, 75-100%, over 100% of a line (PrusaSlicer dynamic overhang speeds: 70% of 200, 50, 25, 15)
+        factors: { walls: 1.09, skin: 1.19, infill: 1.09, top: 1.32, bridge: 2.13, overhang: 2.7 },
         perLayer: 2.04,       // s per layer: layer change, travel, retraction
-        fixed: 79,            // s per print
+        fixed: -11,            // s per print
       },
     },
     xl: {   // P-03 · Prusa XL
@@ -260,9 +262,10 @@ window.COMET_PRICING = {
         speeds: { outerWall: 170, innerWall: 170, solid: 200, sparse: 200, top: 100, bridge: 50, firstLayer: 40, firstLayerInfill: 100 },  // mm/s
         accel: { sparse: 4000, solid: 4000, top: 1500, bridge: 1500 },   // mm/s², so short infill lines in thin walls take longer
         lineFactor: 3,        // typical infill line length = 3 × area ÷ outline length
-        factors: { walls: 1.3, skin: 1.11, infill: 1.04, top: 1.34, bridge: 2.74 },
+        overhangSpeeds: [136, 30, 25, 15],   // mm/s for walls stepping out 25-50%, 50-75%, 75-100%, over 100% of a line (PrusaSlicer dynamic overhang speeds: 80% of 170, 30, 25, 15)
+        factors: { walls: 1.3, skin: 1.11, infill: 1.04, top: 1.34, bridge: 2.74, overhang: 2.9 },
         perLayer: 2.43,       // s per layer: layer change, travel, retraction
-        fixed: 179,           // s per print (start-up: probing, purge)
+        fixed: 44,           // s per print (start-up: probing, purge)
       },
     },
     giga: {   // P-04 · ELEGOO OrangeStorm Giga
@@ -296,9 +299,10 @@ window.COMET_PRICING = {
         accel: { sparse: 3000, solid: 3000, top: 2000, bridge: 3000 },   // mm/s²
         lineFactor: 2,        // typical infill line length = 2 × area ÷ outline length
         infillExponent: 1.2,  // cubic infill: time grows a little faster than the infill %
-        factors: { walls: 1.0, skin: 0.86, infill: 0.87, top: 1.87, bridge: 3.59 },
+        overhangSpeeds: [50, 30, 10, 10],   // mm/s for walls stepping out 25-50%, 50-75%, 75-100%, over 100% of a line (ElegooSlicer overhang speeds: 2/4 50, 3/4 30, 4/4 10)
+        factors: { walls: 1.0, skin: 0.86, infill: 0.87, top: 1.87, bridge: 3.59, overhang: 0.5 },
         perLayer: 4.12,       // s per layer: layer change, travel, retraction
-        fixed: 148.74,          // s per print
+        fixed: 29,          // s per print
       },
     },
     garuda: {   // P-05 · Garuda3D GF500
