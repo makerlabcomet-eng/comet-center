@@ -180,13 +180,14 @@ window.COMET_PRICING = {
       secondsPerLayer: 5.5,  // extra seconds per layer (travel, slow outer wall, layer change)
       // Layer-by-layer model, tuned 22 Dec 2026 to Bambu Studio (A1, PLA, 0.4 nozzle) on 44 test parts.
       // When present it replaces flowRate / wallThickness / secondsPerLayer above.
-      // Supports, tuned 25 Dec 2026 to Bambu Studio, tree(auto) supports on 40 parts with overhangs.
+      // Supports, tuned 25 Dec 2026 to Bambu Studio, tree(auto) supports on 40 parts with overhangs (retuned 26 Dec for tree routing).
       // Some = supports from the build plate only, Lots = supports everywhere. The website finds overhangs
       // steeper than `angle` (degrees from horizontal) and measures the gap below each one.
       supportModel: {
         angle: 30,
-        grams: [3.4e-05, 0.002222, 0.001963],      // per mm³ of gap below overhangs, per mm² of overhang, per mm of support height
-        minutes: [0.000208, 0.010871, 0.0],   // same three measures, in minutes
+        treeReachesPlate: true,   // tree branches bend around the part, so "build plate only" still supports every overhang (seen in 39 of 40 test parts)
+        grams: [3.5e-05, 0.002191, 0],      // per mm³ of gap below overhangs, per mm² of overhang, per mm of support height
+        minutes: [0.000154, 0.010799, 0],   // same three measures, in minutes
       },
       layerModel: {
         lineWidth: 0.42, firstLineWidth: 0.5, walls: 2,

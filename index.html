@@ -1855,7 +1855,7 @@ function estimate(){
         const key=s+"|"+E.lh;D.layerCache=D.layerCache||{};const SL=D.layerCache[key+"|"+cfg.lm.lineWidth]||(D.layerCache[key+"|"+cfg.lm.lineWidth]=sliceLayers(D.tris,s,E.lh,cfg.lm.lineWidth));
         const le=layerEstimate(cfg.lm,SL.P,SL.A,E.lh,E.infill,SL.O);sec1=le.sec*(1+E.sup);g1=le.vol*(1+E.sup)/1000*M.d
         if(cfg.sm){ // supports from the overhangs in the file (Some = from the build plate only, Lots = everywhere)
-          let sg=0,ss=0;if(E.sup>0){const k2="sup|"+s+"|"+cfg.sm.angle,SF=D.layerCache[k2]||(D.layerCache[k2]=supportFeatures(D.tris,s,cfg.sm.angle)),f=SF[E.sup>=.2?"all":"plate"],q=cfg.sm;
+          let sg=0,ss=0;if(E.sup>0){const k2="sup|"+s+"|"+cfg.sm.angle,SF=D.layerCache[k2]||(D.layerCache[k2]=supportFeatures(D.tris,s,cfg.sm.angle)),q=cfg.sm,f=SF[E.sup>=.2||q.treeReachesPlate?"all":"plate"];
             sg=(q.grams[0]*f.AH+q.grams[1]*f.A+q.grams[2]*f.HM)*M.d/1.24;ss=(q.minutes[0]*f.AH+q.minutes[1]*f.A+q.minutes[2]*f.HM)*60;R.supA=f.A}
           sec1=le.sec+ss;g1=le.vol/1000*M.d+sg}}
       let hrs;
