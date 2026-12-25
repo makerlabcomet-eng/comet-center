@@ -814,7 +814,7 @@ const EST={};
 Object.entries(CP.estimator).forEach(([k,c])=>{
   const e={kind:c.kind,env:c.capacity,mats:c.materials};
   [["flow","flowRate"],["nozzle","nozzle"],["layers","layerHeights"],["lh","defaultLayerHeight"],["heads","heads"],["tile","tileSize"],["spl","secondsPerLayer"],
-   ["wall","wallThickness"],["lm","layerModel"],["tx","thicknessExponent"],["insideF","insideFactor"],["pb","pierceSeconds"],["ppm","pierceSecondsPerMm"],["thread","minutesPerOutline"],["mrr","roughingRate"],["fin","finishingRate"],["feed","feedRate"],["dpp","depthPerPass"],["v6","speedAt6mm"],["rate","cutRate"],["t","defaultThickness"]]
+   ["wall","wallThickness"],["lm","layerModel"],["sm","supportModel"],["tx","thicknessExponent"],["insideF","insideFactor"],["pb","pierceSeconds"],["ppm","pierceSecondsPerMm"],["thread","minutesPerOutline"],["mrr","roughingRate"],["fin","finishingRate"],["feed","feedRate"],["dpp","depthPerPass"],["v6","speedAt6mm"],["rate","cutRate"],["t","defaultThickness"]]
    .forEach(([a,b])=>{if(c[b]!=null)e[a]=c[b]});
   EST[k]=e;
 });
@@ -1654,6 +1654,7 @@ function sliceLayers(p,s,lh){
       if(Number.isNaN(ax))continue;
       if((bx-ax)*dx+(by-ay)*dy<0){const tx=ax,ty=ay;ax=bx;ay=by;bx=tx;by=ty}
       P[i]+=Math.hypot(bx-ax,by-ay);A[i]+=.5*(ax*by-bx*ay)}}
+  let tot=0;for(let i=0;i<n;i++)tot+=A[i];if(tot<0)for(let i=0;i<n;i++)A[i]=-A[i]; // inside-out file: slicers flip it, so do we
   return {P,A};
 }
 // Print time (s) and plastic volume (mm³) from the layers: walls, top/bottom skin, bridges and infill at the
@@ -1675,6 +1676,31 @@ function layerEstimate(L,P,A,lh,dens){
       :F.walls*P[i]*(1/cap(S.outerWall)+1/cap(S.innerWall))+F.skin*fillT(sk,cap(S.solid),Ac&&Ac.solid)+F.infill*fillT(inf*(L.infillExponent?Math.pow(dens,L.infillExponent)*Math.pow(.15,1-L.infillExponent):dens),cap(S.sparse),Ac&&Ac.sparse)+F.top*fillT(expo,cap(S.top),Ac&&Ac.top)+F.bridge*fillT(br,S.bridge,Ac&&Ac.bridge);
     sec+=Math.max(L.minLayerTime,t+L.perLayer);vol+=(band+skin+inf*dens)*lh}
   return {sec:sec+L.fixed,vol};
+}
+// Overhangs that need support: projected area A (mm²), area × gap height AH (mm³) and the highest
+// supported point HM (mm), for supports from the build plate only and for supports everywhere.
+function supportFeatures(p,s,angle){
+  const n=p.length/9,T=new Float64Array(p.length);let zmin=Infinity;for(let i=0;i<p.length;i++){T[i]=p[i]*s;if(i%3===2&&T[i]<zmin)zmin=T[i]}
+  for(let i=2;i<T.length;i+=3)T[i]-=zmin;
+  let sv=0;for(let o=0;o<T.length;o+=9)sv+=T[o]*(T[o+4]*T[o+8]-T[o+5]*T[o+7])-T[o+1]*(T[o+3]*T[o+8]-T[o+5]*T[o+6])+T[o+2]*(T[o+3]*T[o+7]-T[o+4]*T[o+6]);
+  const flip=sv<0?-1:1; // inside-out file: its normals point inwards
+  const cell=2,lim=-Math.cos(angle*Math.PI/180);let x0=Infinity,y0=Infinity;for(let i=0;i<T.length;i+=3){if(T[i]<x0)x0=T[i];if(T[i+1]<y0)y0=T[i+1]}
+  const grid=new Map(),key=(gx,gy)=>gx*100003+gy;
+  for(let t=0;t<n;t++){const o=t*9,xa=Math.min(T[o],T[o+3],T[o+6]),xb=Math.max(T[o],T[o+3],T[o+6]),ya=Math.min(T[o+1],T[o+4],T[o+7]),yb=Math.max(T[o+1],T[o+4],T[o+7]);
+    for(let gx=Math.floor((xa-x0)/cell);gx<=Math.floor((xb-x0)/cell);gx++)for(let gy=Math.floor((ya-y0)/cell);gy<=Math.floor((yb-y0)/cell);gy++){const k=key(gx,gy);let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(t)}}
+  const out={plate:{A:0,AH:0,HM:0},all:{A:0,AH:0,HM:0}};
+  for(let t=0;t<n;t++){const o=t*9,ux=T[o+3]-T[o],uy=T[o+4]-T[o+1],uz=T[o+5]-T[o+2],wx=T[o+6]-T[o],wy=T[o+7]-T[o+1],wz=T[o+8]-T[o+2];
+    const nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=flip*(ux*wy-uy*wx),a2=Math.hypot(nx,ny,nz);if(a2<=0||nz/a2>=lim)continue;
+    const proj=Math.abs(nz)/2,k=Math.max(1,Math.ceil(Math.sqrt(proj)/1.5)),pa=proj/(k*k);
+    for(let u=0;u<k;u++)for(let v=0;v<k-u;v++)for(const [su,sv] of (u+v+1<k?[[u+1/3,v+1/3],[u+2/3,v+2/3]]:[[u+1/3,v+1/3]])){
+      const a=su/k,b=sv/k;if(a+b>1)continue;const px=T[o]+ux*a+wx*b,py=T[o+1]+uy*a+wy*b,pz=T[o+2]+uz*a+wz*b;if(pz<.3)continue;
+      let best=0,touch=false;const list=grid.get(key(Math.floor((px-x0)/cell),Math.floor((py-y0)/cell)))||[];
+      for(const j of list){if(j===t)continue;const q=j*9,v0x=T[q+3]-T[q],v0y=T[q+4]-T[q+1],v1x=T[q+6]-T[q],v1y=T[q+7]-T[q+1],d=v0x*v1y-v0y*v1x;if(Math.abs(d)<1e-12)continue;
+        const v2x=px-T[q],v2y=py-T[q+1],l1=(v2x*v1y-v2y*v1x)/d,l2=(v0x*v2y-v0y*v2x)/d;if(l1<-1e-9||l2<-1e-9||l1+l2>1+1e-9)continue;
+        const zz=T[q+2]+l1*(T[q+5]-T[q+2])+l2*(T[q+8]-T[q+2]);if(zz>=pz-.3&&zz<=pz+.05){touch=true;break}if(zz<pz-.05&&zz>best)best=zz}
+      if(touch)continue;const h=pz-best;out.all.A+=pa;out.all.AH+=pa*h;if(pz>out.all.HM)out.all.HM=pz;
+      if(best<=.05){out.plate.A+=pa;out.plate.AH+=pa*h;if(pz>out.plate.HM)out.plate.HM=pz}}}
+  return out;
 }
 function parseDXF(txt){
   const L=txt.split(/\r?\n/),P=[];for(let i=0;i+1<L.length;i+=2)P.push([parseInt(L[i]),L[i+1].trim()]);
@@ -1821,7 +1847,11 @@ function estimate(){
       let g1=ext/1000*M.d,sec1=ext/flow+layers*(cfg.spl||1.5);
       if(cfg.lm&&D.tris){ // layer-by-layer estimate, like a slicer (printers with a layerModel in config)
         const key=s+"|"+E.lh;D.layerCache=D.layerCache||{};const SL=D.layerCache[key]||(D.layerCache[key]=sliceLayers(D.tris,s,E.lh));
-        const le=layerEstimate(cfg.lm,SL.P,SL.A,E.lh,E.infill);sec1=le.sec*(1+E.sup);g1=le.vol*(1+E.sup)/1000*M.d}
+        const le=layerEstimate(cfg.lm,SL.P,SL.A,E.lh,E.infill);sec1=le.sec*(1+E.sup);g1=le.vol*(1+E.sup)/1000*M.d
+        if(cfg.sm){ // supports from the overhangs in the file (Some = from the build plate only, Lots = everywhere)
+          let sg=0,ss=0;if(E.sup>0){const k2="sup|"+s+"|"+cfg.sm.angle,SF=D.layerCache[k2]||(D.layerCache[k2]=supportFeatures(D.tris,s,cfg.sm.angle)),f=SF[E.sup>=.2?"all":"plate"],q=cfg.sm;
+            sg=(q.grams[0]*f.AH+q.grams[1]*f.A+q.grams[2]*f.HM)*M.d/1.24;ss=(q.minutes[0]*f.AH+q.minutes[1]*f.A+q.minutes[2]*f.HM)*60;R.supA=f.A}
+          sec1=le.sec+ss;g1=le.vol/1000*M.d+sg}}
       let hrs;
       if(cfg.heads){const batches=Math.ceil(c/cfg.heads);hrs=(sec1*batches+600)/3600;R.run=sec1*batches/3600;
         if(c>1){R.fits=dims[0]<=cfg.tile&&dims[1]<=cfg.tile&&dims[2]<=cfg.env[2];R.fitMsg=R.fits?`${Math.min(c,4)} heads print together, one copy per 410 mm tile`:"Too big for one 410 mm tile. Multi-head copies need one tile each"}
@@ -1947,7 +1977,7 @@ function renderCostForm(){
    <div class="field"><label for="eInfill">Infill · <span id="eInfV">${Math.round(E.infill*100)}%</span></label><input type="range" id="eInfill" min="5" max="100" step="5" value="${Math.round(E.infill*100)}"></div>
    <div class="row2">
     <div class="field"><label for="eLh">Layer height</label><select id="eLh">${cfg.layers.map(l=>`<option value="${l}" ${l===E.lh?"selected":""}>${l} mm</option>`).join("")}</select></div>
-    <div class="field"><label for="eSup">Supports</label><select id="eSup"><option value="0" ${E.sup===0?"selected":""}>None</option><option value="0.1" ${E.sup===.1?"selected":""}>Some</option><option value="0.25" ${E.sup===.25?"selected":""}>Lots</option></select></div>
+    <div class="field"><label for="eSup">Supports</label><select id="eSup"><option value="0" ${E.sup===0?"selected":""}>None</option><option value="0.1" ${E.sup===.1?"selected":""}>Some · from the build plate only</option><option value="0.25" ${E.sup===.25?"selected":""}>Lots · everywhere</option></select></div>
    </div>`:""}
    ${kind==="resin"?`
    <div class="row2">
@@ -2144,7 +2174,7 @@ $("#jmForm").onsubmit=async e=>{e.preventDefault();
 function snapshotJob(link,note){
   const R=estimate(),m=MACHINES[E.k],cfg=EST[E.k],u=S.user;
   const set=[["Material",E.mat],["Copies",E.copies],["File units",{1:"mm",10:"cm",25.4:"inch"}[E.units]]];
-  if(cfg.kind==="fdm")set.push(["Infill",Math.round(E.infill*100)+"%"],["Layer height",E.lh+" mm"],["Supports",{0:"None",0.1:"Some",0.25:"Lots"}[E.sup]]);
+  if(cfg.kind==="fdm")set.push(["Infill",Math.round(E.infill*100)+"%"],["Layer height",E.lh+" mm"],["Supports",{0:"None",0.1:"Some (build plate only)",0.25:"Lots (everywhere)"}[E.sup]]);
   if(cfg.kind==="resin")set.push(["Layer height",Math.round(E.lh*1000)+" µm"],["Hollow",E.hollow?"Yes, 2 mm wall":"Solid"]);
   if(NEEDS[cfg.kind]==="dxf")set.push(["Thickness",E.t+" mm"]);
   if(cfg.kind==="edm")set.push(["Cut starts inside the plate",E.inside?"Yes":"No"]);

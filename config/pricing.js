@@ -180,6 +180,14 @@ window.COMET_PRICING = {
       secondsPerLayer: 5.5,  // extra seconds per layer (travel, slow outer wall, layer change)
       // Layer-by-layer model, tuned 22 Dec 2026 to Bambu Studio (A1, PLA, 0.4 nozzle) on 44 test parts.
       // When present it replaces flowRate / wallThickness / secondsPerLayer above.
+      // Supports, tuned 25 Dec 2026 to Bambu Studio, tree(auto) supports on 40 parts with overhangs.
+      // Some = supports from the build plate only, Lots = supports everywhere. The website finds overhangs
+      // steeper than `angle` (degrees from horizontal) and measures the gap below each one.
+      supportModel: {
+        angle: 30,
+        grams: [3.4e-05, 0.002222, 0.001963],      // per mm³ of gap below overhangs, per mm² of overhang, per mm of support height
+        minutes: [0.000208, 0.010871, 0.0],   // same three measures, in minutes
+      },
       layerModel: {
         lineWidth: 0.42, firstLineWidth: 0.5, walls: 2,
         topLayers: 5, topThickness: 1.0, bottomLayers: 3,
@@ -203,6 +211,14 @@ window.COMET_PRICING = {
       secondsPerLayer: 5.1,  // extra seconds per layer (travel, slow outer wall, layer change)
       // Layer-by-layer model, tuned 24 Dec 2026 to PrusaSlicer 2.9.6 (CORE One HF0.4, 0.20mm BALANCED, Generic PLA)
       // on 66 parts. Replaces flowRate / wallThickness / secondsPerLayer above.
+      // Supports, tuned 25 Dec 2026 to PrusaSlicer, snug supports on 40 parts with overhangs.
+      // Some = supports from the build plate only, Lots = supports everywhere. The website finds overhangs
+      // steeper than `angle` (degrees from horizontal) and measures the gap below each one.
+      supportModel: {
+        angle: 35,
+        grams: [0.000181, 0.00091, 0.025347],      // per mm³ of gap below overhangs, per mm² of overhang, per mm of support height
+        minutes: [0.000162, 0.005022, 0.0],   // same three measures, in minutes
+      },
       layerModel: {
         lineWidth: 0.45, firstLineWidth: 0.5, walls: 2,
         topLayers: 5, topThickness: 0.7, bottomLayers: 3, bottomThickness: 0.5,
@@ -228,6 +244,14 @@ window.COMET_PRICING = {
       secondsPerLayer: 5.1,  // extra seconds per layer (travel, slow outer wall, layer change)
       // Layer-by-layer model, tuned 23 Dec 2026 to PrusaSlicer 2.9.6 (XL 5T IS 0.4, 0.20mm SPEED, Generic PLA)
       // on 69 parts from 20 mm to 300 mm. Replaces flowRate / wallThickness / secondsPerLayer above.
+      // Supports, tuned 25 Dec 2026 to PrusaSlicer, snug supports on 40 parts with overhangs.
+      // Some = supports from the build plate only, Lots = supports everywhere. The website finds overhangs
+      // steeper than `angle` (degrees from horizontal) and measures the gap below each one.
+      supportModel: {
+        angle: 40,
+        grams: [0.000183, 0.000874, 0.022548],      // per mm³ of gap below overhangs, per mm² of overhang, per mm of support height
+        minutes: [0.000174, 0.00513, 0.0],   // same three measures, in minutes
+      },
       layerModel: {
         lineWidth: 0.45, firstLineWidth: 0.5, walls: 2,
         topLayers: 5, topThickness: 0.7, bottomLayers: 3, bottomThickness: 0.5,
@@ -255,6 +279,14 @@ window.COMET_PRICING = {
       secondsPerLayer: 7.25,  // extra seconds per layer (travel, slow outer wall, layer change)
       // Layer-by-layer model, tuned 24 Dec 2026 to ElegooSlicer (OrangeStorm Giga 0.4 nozzle, 0.20mm Standard,
       // Elegoo PLA) on 71 parts from 20 mm to 300 mm. Replaces flowRate / wallThickness / secondsPerLayer above.
+      // Supports, tuned 25 Dec 2026 to ElegooSlicer, normal(auto) supports on 40 parts with overhangs.
+      // Some = supports from the build plate only, Lots = supports everywhere. The website finds overhangs
+      // steeper than `angle` (degrees from horizontal) and measures the gap below each one.
+      supportModel: {
+        angle: 30,
+        grams: [0.000161, 0.001014, 0.059997],      // per mm³ of gap below overhangs, per mm² of overhang, per mm of support height
+        minutes: [0.000105, 0.003407, 0.027491],   // same three measures, in minutes
+      },
       layerModel: {
         lineWidth: 0.45, firstLineWidth: 0.5, walls: 2,
         topLayers: 5, topThickness: 1.0, bottomLayers: 4, bottomThickness: 0.8,
